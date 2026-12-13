@@ -2,10 +2,13 @@ package ua.autoservice;
 
 import java.util.HashSet;
 import java.util.Set;
+import java.util.HashMap;
+import java.util.Map;
 
 public class Receptionist extends Person implements IOrderProcessor {
     private final String employeeId;
     private final Set<String> confirmedSlots = new HashSet<>();
+    private final Map<String, Appointment> confirmedAppointments = new HashMap<>();
 
     public Receptionist(String fullName, String employeeId) {
         super(fullName);
@@ -33,6 +36,7 @@ public class Receptionist extends Person implements IOrderProcessor {
             confirmedSlots.remove(appointment.getDesiredTime());
             return false;
         }
+        confirmedAppointments.put(appointment.getDesiredTime(), appointment);
         System.out.println("Запис підтверджено для " + appointment.getOwner().getFullName()
                 + ", автомобіль " + appointment.getCar().getMake() + " "
                 + appointment.getCar().getModel() + ".");
@@ -49,7 +53,17 @@ public class Receptionist extends Person implements IOrderProcessor {
     }
 
     public WorkOrder createWorkOrder(Appointment appointment) {
-        if (appointment == null) return null;
+        if (appointment == null || !appointment.isComplete()) {
+            System.out.println("Відмова створення замовлення: запис неповний.");
+            return null;
+        }
+        Appointment confirmedAppointment =
+                confirmedAppointments.get(appointment.getDesiredTime());
+        if (confirmedAppointment != appointment) {
+            System.out.println("Відмова створення замовлення: запис не підтверджено "
+                    + "на відповідному часовому слоті.");
+            return null;
+        }
         WorkOrder order = new WorkOrder("WO-" + appointment.getCar().getRegistrationNumber());
         order.tryTransition(WorkOrderStatus.APPOINTMENT_CONFIRMED, "Підтвердження запису");
         order.tryTransition(WorkOrderStatus.DIAGNOSTICS, "Приймання автомобіля");
@@ -71,7 +85,10 @@ public class Receptionist extends Person implements IOrderProcessor {
     }
 
     public void cancelAppointment(WorkOrder order, String desiredTime) {
-        if (order.cancel() && desiredTime != null) confirmedSlots.remove(desiredTime);
+        if (order.cancel() && desiredTime != null) {
+            confirmedSlots.remove(desiredTime);
+            confirmedAppointments.remove(desiredTime);
+        }
     }
 
     @Override

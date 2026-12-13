@@ -149,6 +149,15 @@ public class StateTransitionTests {
         Appointment valid = new Appointment(owner, car1, "Діагностика", "10:00");
         check(receptionist.confirmAppointment(valid), "Повний запис не підтверджено");
         check(!receptionist.confirmAppointment(valid), "Зайнятий слот не відхилено");
+        Appointment mismatchedAppointment = new Appointment(owner, car1, "Діагностика", "10:00");
+        check(receptionist.createWorkOrder(mismatchedAppointment) == null,
+                "Створено замовлення для запису, який не належить підтвердженому слоту");
+        check(receptionist.createWorkOrder(valid) != null,
+                "Не створено замовлення для підтвердженого запису");
+        Appointment unconfirmedAppointment = new Appointment(owner,
+                new Car("TestMake", "TestModel", "DEMO-003"), "Діагностика", "12:00");
+        check(receptionist.createWorkOrder(unconfirmedAppointment) == null,
+                "Створено замовлення для непідтвердженого запису");
         WorkOrder releasedOrder = receptionist.createWorkOrder(valid);
         receptionist.cancelAppointment(releasedOrder, valid.getDesiredTime());
         check(receptionist.confirmAppointment(valid), "Слот не звільнився після скасування");
@@ -263,6 +272,24 @@ public class StateTransitionTests {
         } catch (ExceptionInInitializerError notExpected) {
             throw new AssertionError("Перевірка перевантаження методів не виконана");
         }
+
+        WorkOrder approvalOrder = receptionist.createWorkOrder(valid);
+        Receptionist approvalReceptionist = receptionist;
+        approvalReceptionist.acceptCar(approvalOrder);
+        approvalReceptionist.prepareEstimate(approvalOrder);
+        Task approvalTask = new Task("Погоджувальна перевірка", new BigDecimal("125.125"), true);
+        check(approvalOrder.proposeAdditionalTask(approvalTask),
+                "Не запропоновано тестову додаткову роботу");
+        BigDecimal beforeApproval = approvalOrder.getEstimate().getTotal();
+        check(owner.approveTask(approvalOrder, approvalTask),
+                "Не погоджено тестову додаткову роботу");
+        BigDecimal afterApproval = approvalOrder.getEstimate().getTotal();
+        check(beforeApproval.compareTo(afterApproval) < 0,
+                "Кошторис не перераховано одразу після погодження");
+        BigDecimal expectedAfterApproval =
+                Estimate.normalizeMoney(beforeApproval.add(approvalTask.getPrice()));
+        check(afterApproval.compareTo(expectedAfterApproval) == 0,
+                "Кошторис після погодження має некоректну суму");
 
         WorkOrder deadlineOrder = receptionist.createWorkOrder(valid);
         Task deadlineTask = new Task("Додаткова перевірка", new BigDecimal("100"), true);

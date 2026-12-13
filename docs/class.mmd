@@ -1,62 +1,106 @@
 classDiagram
     class Person {
         <<abstract>>
-        #String fullName
-        #Person(fullName)
+        #final String fullName
+        #Person(fullName : String)
         +final getFullName() String
         +getRole()* String
     }
 
     class IOrderProcessor {
         <<interface>>
-        +processOrder(order : WorkOrder)
+        +processOrder(order : WorkOrder) void
     }
 
     class CarOwner {
-        +String ownerId
-        +CarOwner(fullName, ownerId)
+        -final String ownerId
+        -Car car
+        +CarOwner(fullName : String, ownerId : String)
+        +CarOwner(fullName : String, ownerId : String, car : Car)
+        +getOwnerId() String
+        +getCar() Car
+        +setCar(car : Car) void
+        +approveTask(order : WorkOrder, task : Task) boolean
+        +rejectTask(order : WorkOrder, task : Task) boolean
         +getRole() String
-        +processOrder(order : WorkOrder)
-        +approveTask(task : Task)
+        +processOrder(order : WorkOrder) void
     }
 
     class Receptionist {
-        +String employeeId
-        +Receptionist(fullName, employeeId)
-        +getRole() String
+        -final String employeeId
+        -final Set~String~ confirmedSlots
+        -final Map~String, Appointment~ confirmedAppointments
+        +Receptionist(fullName : String, employeeId : String)
+        +getEmployeeId() String
+        +isSlotAvailable(desiredTime : String) boolean
+        +confirmAppointment(appointment : Appointment) boolean
         +requestDiagnostic(owner : CarOwner, car : Car, reason : String, desiredTime : String) boolean
-        +confirmAppointment(owner : CarOwner, car : Car, desiredTime : String) boolean
-        +processOrder(order : WorkOrder)
-        +createWorkOrder() WorkOrder
+        +createWorkOrder(appointment : Appointment) WorkOrder
+        +acceptCar(order : WorkOrder) boolean
+        +prepareEstimate(order : WorkOrder) boolean
+        +cancelAppointment(order : WorkOrder, desiredTime : String) void
+        +getRole() String
+        +processOrder(order : WorkOrder) void
     }
 
     class Mechanic {
-        +String employeeId
-        +Mechanic(fullName, employeeId)
-        +Mechanic(fullName, employeeId, partsSupplyService : PartsSupplyService)
-        +getRole() String
-        +processOrder(order : WorkOrder)
-        +completeApprovedWork(order : WorkOrder)
+        -final String employeeId
+        -PartsSupplyService partsSupplyService
+        +Mechanic(fullName : String, employeeId : String)
+        +Mechanic(fullName : String, employeeId : String, partsSupplyService : PartsSupplyService)
+        +setPartsSupplyService(partsSupplyService : PartsSupplyService) void
         +registerSparePart(order : WorkOrder, part : SparePart) boolean
+        +completeApprovedWork(order : WorkOrder) void
+        +getEmployeeId() String
+        +getRole() String
+        +processOrder(order : WorkOrder) void
     }
 
     class Car {
-        +String make
-        +String registrationNumber
-        +String model
-        +Car(make, model, registrationNumber)
+        -final String make
+        -final String model
+        -final String registrationNumber
+        +Car(make : String, model : String, registrationNumber : String)
+        +getMake() String
+        +getModel() String
+        +getRegistrationNumber() String
+    }
+
+    class Appointment {
+        -final CarOwner owner
+        -final Car car
+        -final String reason
+        -final String desiredTime
+        +Appointment(owner : CarOwner, car : Car, reason : String, desiredTime : String)
+        +isComplete() boolean
+        +getOwner() CarOwner
+        +getCar() Car
+        +getReason() String
+        +getDesiredTime() String
     }
 
     class WorkOrder {
-        +WorkOrderStatus status
-        +WorkOrder(orderId)
+        -final String orderId
+        -WorkOrderStatus status
+        -final List~Task~ tasks
+        -final List~SparePart~ parts
+        -final Estimate estimate
+        -boolean additionalTaskProposed
+        +WorkOrder(orderId : String)
+        +getOrderId() String
+        +getStatus() WorkOrderStatus
+        +getTasks() List~Task~
+        +getSpareParts() List~SparePart~
+        +getEstimate() Estimate
         +addTask(task : Task) boolean
         +addAdditionalTask(task : Task) boolean
-        +proposeAdditionalTask(task : Task) boolean
         +addSparePart(part : SparePart) boolean
         +canAddTask() boolean
         +canAddSparePart() boolean
+        +proposeAdditionalTask(task : Task) boolean
+        +recalculateEstimate() void
         +tryTransition(target : WorkOrderStatus, action : String) boolean
+        +allApprovedTasksCompleted() boolean
         +completeAllApproved() boolean
         +cancel() boolean
         +suspend() boolean
@@ -81,36 +125,61 @@ classDiagram
     }
 
     class Task {
-        +String description
-        +BigDecimal price
-        +String approvalStatus
-        +Task(description, price)
-        +Task(description, price, additional : boolean)
-        +approve()
-        +reject()
+        <<enum ApprovalStatus>>
+        PENDING
+        APPROVED
+        REJECTED
+        DEADLINE_EXPIRED
+        -final String description
+        -final BigDecimal price
+        -final boolean additional
+        -ApprovalStatus approvalStatus
+        -boolean completed
+        +Task(description : String, price : BigDecimal)
+        +Task(description : String, price : BigDecimal, additional : boolean)
+        +getDescription() String
+        +getPrice() BigDecimal
+        +isAdditional() boolean
+        +getApprovalStatus() ApprovalStatus
+        +approve() boolean
+        +reject() boolean
+        +expireDeadline() boolean
+        +setCompleted(completed : boolean) void
+        +isCompleted() boolean
     }
 
     class SparePart {
-        +String name
-        +BigDecimal price
-        +int quantity
-        +SparePart(name, price, quantity)
+        -final String name
+        -final BigDecimal price
+        -final int quantity
+        +SparePart(name : String, price : BigDecimal, quantity : int)
+        +getName() String
+        +getPrice() BigDecimal
+        +getQuantity() int
         +getPartPrice() BigDecimal
     }
 
     class Estimate {
-        +String estimateId
-        +BigDecimal total
-        +Estimate(estimateId)
+        -final String estimateId
+        -BigDecimal total
+        +Estimate(estimateId : String)
+        +static normalizeMoney(value : BigDecimal) BigDecimal
+        +calculateTotal(tasks : List~Task~, parts : List~SparePart~) BigDecimal
         +calculateTotal() BigDecimal
-        +calculateTotal(tasks : List<Task>, parts : List<SparePart>) BigDecimal
+        +getTotal() BigDecimal
+        +getEstimateId() String
     }
 
     class PartsSupplyService {
+        -boolean available
         +PartsSupplyService()
         +PartsSupplyService(available : boolean)
-        +setAvailable(available : boolean)
+        +setAvailable(available : boolean) void
         +supply(part : SparePart) boolean
+    }
+
+    class Main {
+        +static main(args : String[]) void
     }
 
     Person <|-- CarOwner
@@ -119,17 +188,22 @@ classDiagram
     IOrderProcessor <|.. CarOwner
     IOrderProcessor <|.. Receptionist
     IOrderProcessor <|.. Mechanic
-    CarOwner "1" o-- "0..*" Car : володіє
-    Receptionist ..> WorkOrder : createWorkOrder()
-    Receptionist ..> CarOwner : підтверджує запис
-    Receptionist ..> Car : requestDiagnostic()
-    CarOwner ..> Receptionist : подає запис
+    CarOwner "1" o-- "0..1" Car : володіє
+    Appointment "1" --> "1" CarOwner : owner
+    Appointment "1" --> "1" Car : car
+    Receptionist "1" --> "0..*" Appointment : підтверджує
+    Receptionist ..> WorkOrder : створює
+    Receptionist ..> Car : приймає
     WorkOrder "1" *-- "0..*" Task : містить
     WorkOrder "1" *-- "0..*" SparePart : облік запчастин
     WorkOrder "1" *-- "1" Estimate : має кошторис
-    Estimate "1" o-- "0..*" Task : включає базові й затверджені
-    Estimate ..> SparePart : враховує ціну
-    Mechanic ..> Task : виконує
-    Mechanic ..> SparePart : реєструє
+    WorkOrder --> WorkOrderStatus : status
+    Estimate ..> Task : враховує базові й погоджені
+    Estimate ..> SparePart : враховує
     Mechanic o-- PartsSupplyService : впроваджує
-    CarOwner ..> Task : погоджує
+    Mechanic ..> SparePart : реєструє
+    Mechanic ..> Task : позначає виконаними
+    CarOwner ..> Task : погоджує або відхиляє
+    Main ..> Receptionist : запускає сценарії
+    Main ..> CarOwner : створює дані
+    Main ..> WorkOrder : демонструє життєвий цикл

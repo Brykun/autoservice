@@ -104,7 +104,12 @@ public class WorkOrder {
             return false;
         }
         status = target;
-        if (target == WorkOrderStatus.ESTIMATE_PREPARED) recalculateEstimate();
+        if (target == WorkOrderStatus.ESTIMATE_PREPARED
+                || target == WorkOrderStatus.APPROVED
+                || target == WorkOrderStatus.REJECTED
+                || target == WorkOrderStatus.DEADLINE_EXPIRED) {
+            recalculateEstimate();
+        }
         System.out.println("Успіх операції \"" + action + "\": "
                 + previous + " → " + status + ".");
         return true;

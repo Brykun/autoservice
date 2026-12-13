@@ -16,6 +16,9 @@ stateDiagram-v2
     ESTIMATE_PREPARED --> WORK_IN_PROGRESS : додаткових робіт немає
 
     APPROVAL_PENDING --> APPROVED : власник погоджує роботу
+    note right of APPROVED
+        Переходом APPROVED одразу перераховується Estimate.
+    end note
     APPROVED --> WORK_IN_PROGRESS : включити роботу в кошторис і виконання
     APPROVAL_PENDING --> REJECTED : власник відхиляє роботу
     REJECTED --> WORK_IN_PROGRESS : виключити роботу з кошторису

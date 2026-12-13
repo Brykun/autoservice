@@ -8,7 +8,9 @@ sequenceDiagram
 
     Owner->>Receptionist: requestDiagnostic(Owner, Car, reason, desiredTime)
     alt Дані повні й слот вільний
+        Receptionist->>Receptionist: confirmedAppointments.put(slot, appointment)
         Receptionist->>WorkOrder: tryTransition(APPOINTMENT_CONFIRMED)
+        Receptionist->>Receptionist: перевірити mapping і належність слота
         Receptionist->>Receptionist: acceptCar(order)
         Receptionist->>WorkOrder: tryTransition(DIAGNOSTICS)
         Receptionist->>WorkOrder: tryTransition(ESTIMATE_PREPARED)
