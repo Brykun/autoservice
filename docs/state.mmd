@@ -1,8 +1,11 @@
 stateDiagram-v2
     [*] --> APPOINTMENT_REQUESTED
+    note right of APPOINTMENT_REQUESTED
+        Неповні дані або зайнятий слот:
+        стан не змінюється, операція завершується відмовою.
+    end note
 
     APPOINTMENT_REQUESTED --> APPOINTMENT_CONFIRMED : повні дані й час доступний
-    APPOINTMENT_REQUESTED --> APPOINTMENT_REQUESTED : неповні дані або час зайнятий
     APPOINTMENT_REQUESTED --> APPOINTMENT_CANCELLED : власник скасовує запис
 
     APPOINTMENT_CONFIRMED --> DIAGNOSTICS : приймальник приймає автомобіль
@@ -22,7 +25,10 @@ stateDiagram-v2
     WORK_IN_PROGRESS --> COMPLETED : completeAllApproved завершив затверджені роботи
     WORK_IN_PROGRESS --> CANCELLED : скасування в ранньому стані
     WORK_IN_PROGRESS --> UNFINISHED : тимчасово призупинено
-    UNFINISHED --> WORK_IN_PROGRESS : відновлено виконання
+    UNFINISHED --> WORK_IN_PROGRESS : відновлено виконання лише з UNFINISHED
+    note right of UNFINISHED
+        resume() поза UNFINISHED завершується відмовою без зміни даних.
+    end note
     UNFINISHED --> CANCELLED : остаточне скасування
 
     DIAGNOSTICS --> CANCELLED : скасування замовлення в ранньому стані

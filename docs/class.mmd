@@ -33,49 +33,84 @@ classDiagram
     class Mechanic {
         +String employeeId
         +Mechanic(fullName, employeeId)
+        +Mechanic(fullName, employeeId, partsSupplyService : PartsSupplyService)
         +getRole() String
         +processOrder(order : WorkOrder)
         +completeApprovedWork(order : WorkOrder)
+        +registerSparePart(order : WorkOrder, part : SparePart) boolean
     }
 
     class Car {
+        +String make
         +String registrationNumber
         +String model
-        +Car(registrationNumber, model)
+        +Car(make, model, registrationNumber)
     }
 
     class WorkOrder {
-        +String status
+        +WorkOrderStatus status
         +WorkOrder(orderId)
-        +addTask(task : Task)
-        +addTask(task : Task, approved : boolean)
-        +addSparePart(part : SparePart)
-        +completeAllApproved() String
-        +cancel() String
+        +addTask(task : Task) boolean
+        +addAdditionalTask(task : Task) boolean
+        +proposeAdditionalTask(task : Task) boolean
+        +addSparePart(part : SparePart) boolean
+        +canAddTask() boolean
+        +canAddSparePart() boolean
+        +tryTransition(target : WorkOrderStatus, action : String) boolean
+        +completeAllApproved() boolean
+        +cancel() boolean
+        +suspend() boolean
+        +resume() boolean
+    }
+
+    class WorkOrderStatus {
+        <<enumeration>>
+        APPOINTMENT_REQUESTED
+        APPOINTMENT_CONFIRMED
+        DIAGNOSTICS
+        ESTIMATE_PREPARED
+        APPROVAL_PENDING
+        APPROVED
+        REJECTED
+        DEADLINE_EXPIRED
+        WORK_IN_PROGRESS
+        UNFINISHED
+        COMPLETED
+        APPOINTMENT_CANCELLED
+        CANCELLED
     }
 
     class Task {
         +String description
-        +Decimal price
+        +BigDecimal price
         +String approvalStatus
         +Task(description, price)
+        +Task(description, price, additional : boolean)
         +approve()
         +reject()
     }
 
     class SparePart {
         +String name
-        +Decimal price
+        +BigDecimal price
         +int quantity
         +SparePart(name, price, quantity)
-        +getPartPrice() Decimal
+        +getPartPrice() BigDecimal
     }
 
     class Estimate {
         +String estimateId
-        +Decimal total
+        +BigDecimal total
         +Estimate(estimateId)
-        +calculateTotal() Decimal
+        +calculateTotal() BigDecimal
+        +calculateTotal(tasks : List<Task>, parts : List<SparePart>) BigDecimal
+    }
+
+    class PartsSupplyService {
+        +PartsSupplyService()
+        +PartsSupplyService(available : boolean)
+        +setAvailable(available : boolean)
+        +supply(part : SparePart) boolean
     }
 
     Person <|-- CarOwner
@@ -96,4 +131,5 @@ classDiagram
     Estimate ..> SparePart : враховує ціну
     Mechanic ..> Task : виконує
     Mechanic ..> SparePart : реєструє
+    Mechanic o-- PartsSupplyService : впроваджує
     CarOwner ..> Task : погоджує

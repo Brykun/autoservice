@@ -26,6 +26,25 @@
 - [Діаграма станів](docs/state.mmd)
 - [CRC-картки](docs/crc.xlsx)
 
+## Консольний прототип
+
+Прототип реалізує локальний життєвий цикл запису, ремонту, кошторису та постачання запчастин.
+Потрібні JDK 17 або новіша версія та POSIX-сумісна оболонка.
+
+З кореня репозиторію:
+
+```sh
+javac -d out -encoding UTF-8 src/ua/autoservice/*.java
+java -cp out ua.autoservice.Main
+```
+
+Перевірка матриці переходів:
+
+```sh
+javac -d out -encoding UTF-8 src/ua/autoservice/*.java tests/ua/autoservice/*.java
+java -ea -cp out ua.autoservice.StateTransitionTests
+```
+
 ## Використані інструменти
 
 - GitHub Codespaces

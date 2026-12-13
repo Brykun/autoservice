@@ -6,6 +6,7 @@ build/
 .gradle/
 
 # Build output and environment
+out/
 dist/
 build/
 node_modules/

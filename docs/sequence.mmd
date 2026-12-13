@@ -1,52 +1,49 @@
 sequenceDiagram
-    actor CarOwner as Власник авто
-    participant Receptionist as Receptionist
-    participant Mechanic as Mechanic
-    participant Task as Task
-    participant Estimate as Estimate
-    participant SparePart as SparePart
+    actor Owner as Власник авто
+    participant Receptionist as Приймальник
+    participant Mechanic as Механік
+    participant Supply as PartsSupplyService
     participant WorkOrder as WorkOrder
+    participant Estimate as Estimate
 
-    CarOwner->>Receptionist: requestDiagnostic(owner : CarOwner, car : Car, reason : String, desiredTime : String)
-    alt Дані повні й час доступний
-        Receptionist->>Receptionist: confirmAppointment(owner : CarOwner, car : Car, desiredTime : String)
-        Receptionist-->>Receptionist: confirmed : true
-        Receptionist-->>CarOwner: confirmed : true
-        Receptionist->>Receptionist: createWorkOrder()
-        Receptionist-->>Receptionist: order : WorkOrder
-        WorkOrder->>WorkOrder: addTask(task : Task)
-        WorkOrder->>Estimate: calculateTotal()
-        Estimate-->>WorkOrder: total : Decimal
+    Owner->>Receptionist: requestDiagnostic(Owner, Car, reason, desiredTime)
+    alt Дані повні й слот вільний
+        Receptionist->>WorkOrder: tryTransition(APPOINTMENT_CONFIRMED)
+        Receptionist->>Receptionist: acceptCar(order)
+        Receptionist->>WorkOrder: tryTransition(DIAGNOSTICS)
+        Receptionist->>WorkOrder: tryTransition(ESTIMATE_PREPARED)
+        Receptionist->>Estimate: calculateTotal(baseTasks, parts)
+    else Неповні дані або зайнятий слот
+        Receptionist-->>Owner: відмова без зміни стану
+    end
 
-    Mechanic->>Mechanic: processOrder(order : WorkOrder)
-    Mechanic->>SparePart: getPartPrice()
-    SparePart-->>Mechanic: price : Decimal
-    Mechanic->>WorkOrder: addSparePart(part : SparePart)
-    WorkOrder->>Estimate: calculateTotal()
-    Estimate-->>WorkOrder: total : Decimal
+    Mechanic->>WorkOrder: canAddSparePart()
+    alt Поточний стан дозволяє реєстрацію
+        Mechanic->>Supply: supply(part)
+    else Поточний стан забороняє реєстрацію
+        Mechanic-->>Mechanic: відмова до виклику постачання
+    end
+    alt Постачання успішне й стан дозволяє реєстрацію
+        Supply-->>Mechanic: true
+        Mechanic->>WorkOrder: addSparePart(part)
+        WorkOrder->>Estimate: calculateTotal(tasks, parts)
+    else Постачання відхилене
+        Supply-->>Mechanic: false
+        Mechanic-->>Mechanic: відмова без мутацій
+    end
 
-    Mechanic->>WorkOrder: addTask(task : Task, approved : false)
-    Note over Mechanic,CarOwner: Механік пропонує додаткову роботу з описом і ціною
+    Mechanic->>WorkOrder: proposeAdditionalTask(task)
+    WorkOrder->>WorkOrder: tryTransition(APPROVAL_PENDING)
     alt Власник погоджує
-        CarOwner->>Task: approve()
-        Mechanic->>Estimate: calculateTotal()
-        Estimate-->>Mechanic: total : Decimal
+        Owner->>WorkOrder: approveTask(order, task)
+        WorkOrder->>WorkOrder: tryTransition(APPROVED)
     else Власник відхиляє
-        CarOwner->>Task: reject()
-        Mechanic->>Estimate: calculateTotal()
-        Estimate-->>Mechanic: total : Decimal
-    else Рішення не отримано до дедлайну
-        Mechanic->>Estimate: calculateTotal()
-        Estimate-->>Mechanic: total : Decimal
+        Owner->>WorkOrder: rejectTask(order, task)
+        WorkOrder->>WorkOrder: tryTransition(REJECTED)
+    else Дедлайн минув
+        WorkOrder->>WorkOrder: tryTransition(DEADLINE_EXPIRED)
     end
 
+    WorkOrder->>WorkOrder: tryTransition(WORK_IN_PROGRESS)
     Mechanic->>WorkOrder: completeAllApproved()
-    alt Усі затверджені роботи завершено
-        WorkOrder-->>Mechanic: status : String
-    else Скасування в ранньому стані
-        Mechanic->>WorkOrder: cancel()
-        WorkOrder-->>Mechanic: status : String
-    end
-    else Дані неповні або час зайнятий
-        Receptionist-->>CarOwner: confirmed : false
-    end
+    WorkOrder-->>Mechanic: статус COMPLETED або відмова

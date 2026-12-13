@@ -12,15 +12,20 @@ rectangle "Інформаційна система «Автосервіс»" {
   usecase "Сформувати\nзамовлення-наряд і кошторис" as UC_WorkOrder
   usecase "Виконати роботи та\nзареєструвати запчастини" as UC_Repair
   usecase "Погодити або відхилити\nдодаткові роботи" as UC_Approval
+  usecase "Імітувати постачання\nзапчастин" as UC_Supply
+  usecase "Завершити, призупинити,\nвідновити або скасувати" as UC_Lifecycle
 }
 
 CarOwner -- UC_Diagnosis
 Receptionist -- UC_WorkOrder
 Mechanic -- UC_Repair
 CarOwner -- UC_Approval
-SparePartService -- UC_Repair
+SparePartService -- UC_Supply
 
 UC_WorkOrder ..> UC_Diagnosis : <<include>>
 UC_Repair ..> UC_WorkOrder : <<include>>
 UC_Approval .> UC_Repair : <<extend>>
+UC_Repair ..> UC_Supply : <<include>>
+Mechanic -- UC_Lifecycle
+Receptionist -- UC_Lifecycle
 @enduml

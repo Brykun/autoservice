@@ -1,0 +1,85 @@
+package ua.autoservice;
+
+import java.util.HashSet;
+import java.util.Set;
+
+public class Receptionist extends Person implements IOrderProcessor {
+    private final String employeeId;
+    private final Set<String> confirmedSlots = new HashSet<>();
+
+    public Receptionist(String fullName, String employeeId) {
+        super(fullName);
+        this.employeeId = employeeId;
+    }
+
+    public String getEmployeeId() { return employeeId; }
+    public boolean isSlotAvailable(String desiredTime) {
+        return desiredTime != null && !confirmedSlots.contains(desiredTime);
+    }
+
+    public boolean confirmAppointment(Appointment appointment) {
+        if (appointment == null || !appointment.isComplete()) {
+            System.out.println("Відмова запису: неповні дані.");
+            return false;
+        }
+        if (!isSlotAvailable(appointment.getDesiredTime())) {
+            System.out.println("Відмова запису: часовий слот " + appointment.getDesiredTime()
+                    + " зайнятий.");
+            return false;
+        }
+        confirmedSlots.add(appointment.getDesiredTime());
+        WorkOrder order = new WorkOrder("WO-" + appointment.getCar().getRegistrationNumber());
+        if (!order.tryTransition(WorkOrderStatus.APPOINTMENT_CONFIRMED, "Підтвердження запису")) {
+            confirmedSlots.remove(appointment.getDesiredTime());
+            return false;
+        }
+        System.out.println("Запис підтверджено для " + appointment.getOwner().getFullName()
+                + ", автомобіль " + appointment.getCar().getMake() + " "
+                + appointment.getCar().getModel() + ".");
+        return true;
+    }
+
+    public boolean requestDiagnostic(CarOwner owner, Car car, String reason, String desiredTime) {
+        if (owner == null || car == null || reason == null || reason.trim().isEmpty()
+                || desiredTime == null || desiredTime.trim().isEmpty()) {
+            System.out.println("Відмова запису: неповні дані.");
+            return false;
+        }
+        return confirmAppointment(new Appointment(owner, car, reason, desiredTime));
+    }
+
+    public WorkOrder createWorkOrder(Appointment appointment) {
+        if (appointment == null) return null;
+        WorkOrder order = new WorkOrder("WO-" + appointment.getCar().getRegistrationNumber());
+        order.tryTransition(WorkOrderStatus.APPOINTMENT_CONFIRMED, "Підтвердження запису");
+        order.tryTransition(WorkOrderStatus.DIAGNOSTICS, "Приймання автомобіля");
+        order.addTask(new Task("Діагностика та огляд", new java.math.BigDecimal("500")));
+        order.tryTransition(WorkOrderStatus.ESTIMATE_PREPARED, "Створення кошторису");
+        return order;
+    }
+
+    public boolean acceptCar(WorkOrder order) {
+        if (order == null) return false;
+        return order.tryTransition(WorkOrderStatus.DIAGNOSTICS, "Приймання автомобіля");
+    }
+
+    public boolean prepareEstimate(WorkOrder order) {
+        if (order == null) return false;
+        boolean ok = order.tryTransition(WorkOrderStatus.ESTIMATE_PREPARED, "Створення кошторису");
+        if (ok) order.recalculateEstimate();
+        return ok;
+    }
+
+    public void cancelAppointment(WorkOrder order, String desiredTime) {
+        if (order.cancel() && desiredTime != null) confirmedSlots.remove(desiredTime);
+    }
+
+    @Override
+    public String getRole() { return "Приймальник"; }
+
+    @Override
+    public void processOrder(WorkOrder order) {
+        System.out.println("Приймальник обробляє замовлення " + order.getOrderId()
+                + "; поточний стан: " + order.getStatus() + ".");
+    }
+}
