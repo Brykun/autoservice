@@ -5,8 +5,10 @@ import java.math.BigDecimal;
 import java.sql.*;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -101,6 +103,7 @@ public class SqliteWorkOrderRepository implements IWorkOrderRepository {
             throw new SQLException("Примусова перевірка rollback");
         }
         Set<String> stableTaskIds = new HashSet<>();
+        Map<String, Integer> occurrences = new HashMap<>();
         try (PreparedStatement statement = connection.prepareStatement("""
             INSERT INTO repair_tasks(task_id, order_id, description, price_text, additional,
                                      approval_status, completed)
@@ -114,7 +117,7 @@ public class SqliteWorkOrderRepository implements IWorkOrderRepository {
                 completed = excluded.completed
             """)) {
             for (RepairTask task : workOrder.getTasks()) {
-                String taskId = stableRepairTaskId(workOrder.getOrderId(), task);
+                String taskId = stableRepairTaskId(workOrder.getOrderId(), task, occurrences);
                 stableTaskIds.add(taskId);
                 statement.setString(1, taskId);
                 statement.setString(2, workOrder.getOrderId());
@@ -131,6 +134,7 @@ public class SqliteWorkOrderRepository implements IWorkOrderRepository {
 
     private void upsertSpareParts(WorkOrder workOrder) throws SQLException {
         Set<String> stablePartIds = new HashSet<>();
+        Map<String, Integer> occurrences = new HashMap<>();
         try (PreparedStatement statement = connection.prepareStatement("""
             INSERT INTO spare_parts(part_id, order_id, name, price_text, quantity)
             VALUES (?, ?, ?, ?, ?)
@@ -141,7 +145,7 @@ public class SqliteWorkOrderRepository implements IWorkOrderRepository {
                 quantity = excluded.quantity
             """)) {
             for (SparePart part : workOrder.getSpareParts()) {
-                String partId = stableSparePartId(workOrder.getOrderId(), part);
+                String partId = stableSparePartId(workOrder.getOrderId(), part, occurrences);
                 stablePartIds.add(partId);
                 statement.setString(1, partId);
                 statement.setString(2, workOrder.getOrderId());
@@ -190,13 +194,24 @@ public class SqliteWorkOrderRepository implements IWorkOrderRepository {
         }
     }
 
-    private static String stableRepairTaskId(String orderId, RepairTask task) {
-        String logicalKey = orderId + "\0" + task.getDescription() + "\0" + task.isAdditional();
+    private static String stableRepairTaskId(String orderId, RepairTask task,
+                                             Map<String, Integer> occurrences) {
+        String baseKey = orderId + "\0" + task.getDescription() + "\0" + task.isAdditional()
+                + "\0" + Estimate.normalizeMoney(task.getPrice()).toPlainString();
+        int occurrence = occurrences.getOrDefault(baseKey, 0);
+        occurrences.put(baseKey, occurrence + 1);
+        String logicalKey = baseKey + "\0" + occurrence;
         return "RT-" + stableUuid(logicalKey);
     }
 
-    private static String stableSparePartId(String orderId, SparePart part) {
-        String logicalKey = orderId + "\0" + part.getName();
+    private static String stableSparePartId(String orderId, SparePart part,
+                                            Map<String, Integer> occurrences) {
+        String baseKey = orderId + "\0" + part.getName() + "\0"
+                + Estimate.normalizeMoney(part.getPrice()).toPlainString()
+                + "\0" + part.getQuantity();
+        int occurrence = occurrences.getOrDefault(baseKey, 0);
+        occurrences.put(baseKey, occurrence + 1);
+        String logicalKey = baseKey + "\0" + occurrence;
         return "SP-" + stableUuid(logicalKey);
     }
 

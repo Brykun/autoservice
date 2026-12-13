@@ -7,6 +7,9 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.ResultSet;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -63,6 +66,63 @@ class WorkOrderRepositoryTests {
         assertEquals("Актуальна робота", stored.getTasks().get(0).getDescription());
         assertEquals(1, stored.getSpareParts().size());
         assertEquals("Актуальна запчастина", stored.getSpareParts().get(0).getName());
+    }
+
+    @Test
+    void demoEstimateIsConsistentInMemorySqliteAndHtml() throws Exception {
+        WorkOrder order = injector.getInstance(WorkOrder.class);
+        order.setOrderId("WO-DEMO-001");
+        order.restoreStatus(WorkOrderStatus.COMPLETED);
+
+        RepairTask diagnosis = new RepairTask("Діагностика та огляд", new BigDecimal("500"), false);
+        diagnosis.setCompleted(true);
+        order.restoreRepairTask(diagnosis);
+
+        RepairTask brakePads = new RepairTask("Заміна гальмівної колодки",
+                new BigDecimal("1200"), true);
+        brakePads.setApprovalStatus(RepairTask.ApprovalStatus.APPROVED);
+        brakePads.setCompleted(true);
+        order.restoreRepairTask(brakePads);
+        order.restoreSparePart(new SparePart("Гальмівна колодка",
+                new BigDecimal("750"), 2));
+        order.save();
+
+        assertEquals(new BigDecimal("3200.00"), order.getEstimate().getTotal());
+
+        WorkOrder stored = repository.findById("WO-DEMO-001").orElseThrow();
+        assertEquals(new BigDecimal("3200.00"), stored.getEstimate().getTotal());
+        assertEquals(2, stored.getTasks().size());
+
+        try (Connection connection = DriverManager.getConnection("jdbc:sqlite:target/autoservice.db");
+             ResultSet rows = connection.prepareStatement(
+                     "SELECT estimate_total FROM work_orders WHERE order_id = 'WO-DEMO-001'")
+                     .executeQuery()) {
+            assertTrue(rows.next());
+            assertEquals("3200.00", rows.getString("estimate_total"));
+        }
+
+        new HtmlReportWriter(repository).write(Path.of("target/autoservice.html"));
+        String html = Files.readString(Path.of("target/autoservice.html"), StandardCharsets.UTF_8);
+        assertTrue(html.contains("WO-DEMO-001"));
+        assertTrue(html.contains("Кошторис: 3200.00 UAH"));
+    }
+
+    @Test
+    void stableIdsPreserveSeparateLegitimateRepairTasks() {
+        WorkOrder order = injector.getInstance(WorkOrder.class);
+        order.setOrderId("WO-DISTINCT-TASKS");
+        order.restoreRepairTask(new RepairTask("Діагностична перевірка",
+                new BigDecimal("500"), false));
+        order.restoreRepairTask(new RepairTask("Діагностична перевірка",
+                new BigDecimal("700"), false));
+        order.restoreRepairTask(new RepairTask("Діагностична перевірка",
+                new BigDecimal("500"), false));
+        order.save();
+        order.save();
+
+        WorkOrder stored = repository.findById("WO-DISTINCT-TASKS").orElseThrow();
+        assertEquals(3, stored.getTasks().size());
+        assertEquals(new BigDecimal("1700.00"), stored.getEstimate().getTotal());
     }
 
     @Test

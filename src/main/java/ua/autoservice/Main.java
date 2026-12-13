@@ -24,7 +24,6 @@ public class Main {
         WorkOrder order = receptionist.createWorkOrder(valid);
         order.setOrderId("WO-DEMO-001");
         receptionist.acceptCar(order);
-        order.addTask(new RepairTask("Діагностика та огляд", new BigDecimal("500")));
         receptionist.prepareEstimate(order);
 
         System.out.println("Початковий кошторис: " + order.getEstimate().getTotal() + " UAH");
