@@ -50,13 +50,13 @@
 **Independent Test**: Перевірити повний запис повними даними та успішне підтвердження слота, відхилення неповних даних або зайнятого слота, приймання автомобіля і створення базового кошторису.
 
 - [ ] T012 [P] [US1] Реалізувати клас `CarOwner` з даними власника та автомобілем у `src/ua/autoservice/CarOwner.java`.
-- [ ] T013 [P] [US1] Реалізувати клас `Appointment` із повнотою даних власника, автомобіля (`make`, `model`, вигаданий номер), причини звернення та бажаним часом у `src/ua/autoservice/Appointment.java`.
-- [ ] T014 [US1] Реалізувати роль `Receptionist`, перевірку повних даних і зайнятого слота у `src/ua/autoservice/Receptionist.java`.
+- [ ] T013 [P] [US1] Реалізувати клас `Appointment` із повнотою даних власника, автомобіля (`make`, `model`, вигаданий номер у форматі `DEMO-001`, `DEMO-002` тощо), причини звернення та бажаним часом у `src/ua/autoservice/Appointment.java`; усі обов’язкові текстові поля перевіряти як непорожні.
+- [ ] T014 [US1] Реалізувати роль `Receptionist`, перевірку повних даних і зайнятого слота у `src/ua/autoservice/Receptionist.java`; слот звільняти після скасування запису до приймання автомобіля.
 - [ ] T015 [US1] Додати в `Receptionist` підтвердження запису й перехід до `APPOINTMENT_CONFIRMED` у `src/ua/autoservice/Receptionist.java`.
 - [ ] T016 [US1] Додати в `Receptionist` приймання автомобіля та перехід до `DIAGNOSTICS` у `src/ua/autoservice/Receptionist.java`.
 - [ ] T017 [US1] Додати в `Receptionist` створення замовлення-наряду з базовими роботами лише після підтвердженого запису у `src/ua/autoservice/Receptionist.java`.
 - [ ] T018 [US1] Зв'язати створене замовлення з початковим `Estimate` у `src/ua/autoservice/WorkOrder.java` та `src/ua/autoservice/Estimate.java`.
-- [ ] T019 [US1] Додати українські консольні повідомлення для успішного й відхиленого запису у `src/ua/autoservice/Receptionist.java`.
+- [ ] T019 [US1] Додати українські консольні повідомлення для успішного й відхиленого запису у `src/ua/autoservice/Receptionist.java`; повідомлення повинні містити назву операції, результат, причину відмови за її наявності, а для переходів — початковий і кінцевий стани.
 - [ ] T020 [US1] Реалізувати демонстрацію успішного запису, зайнятого слота й неповних даних із заповненими маркою `make`, моделлю й вигаданим номером у `src/ua/autoservice/Main.java`.
 - [ ] T021 [US1] Реалізувати демонстрацію приймання підтвердженого автомобіля та створення замовлення у `src/ua/autoservice/Main.java`.
 - [ ] T022 [US1] Додати перевірку формування кошторису з базовими роботами в `src/ua/autoservice/Main.java`.
@@ -74,13 +74,13 @@
 
 - [ ] T024 [P] [US2] Реалізувати роль `Mechanic`, успадковану від `Person` та `IOrderProcessor`, у `src/ua/autoservice/Mechanic.java`.
 - [ ] T025 [US2] Впровадити `PartsSupplyService` у `Mechanic` через конструктор або setter у `src/ua/autoservice/Mechanic.java`.
-- [ ] T026 [US2] Додати реєстрацію запчастини з назвою, ціною й кількістю у `src/ua/autoservice/Mechanic.java`.
-- [ ] T027 [US2] Реалізувати консольну імітацію операції постачання і реєстрації запчастини у `src/ua/autoservice/PartsSupplyService.java`.
+- [ ] T026 [US2] Додати реєстрацію запчастини з назвою, ціною й кількістю у `src/ua/autoservice/Mechanic.java`; допустити нульову ціну, заборонити від’ємну ціну й вимагати цілої додатної кількості.
+- [ ] T027 [US2] Реалізувати консольну імітацію операції постачання і реєстрації запчастини у `src/ua/autoservice/PartsSupplyService.java`; при недоступності або відмові постачання виводити українське повідомлення без змін стану, кошторису, залишків і зареєстрованих запчастин.
 - [ ] T028 [US2] Додати у `Task` методи погодження й відхилення з явними статусами погодження у `src/ua/autoservice/Task.java`.
-- [ ] T029 [US2] Додати пропозицію додаткової роботи та перехід `ESTIMATE_PREPARED → APPROVAL_PENDING` у `src/ua/autoservice/WorkOrder.java`.
+- [ ] T029 [US2] Додати пропозицію однієї додаткової роботи та перехід `ESTIMATE_PREPARED → APPROVAL_PENDING` у `src/ua/autoservice/WorkOrder.java`.
 - [ ] T030 [US2] Реалізувати погодження власником і переходи `APPROVAL_PENDING → APPROVED → WORK_IN_PROGRESS` у `src/ua/autoservice/CarOwner.java` та `src/ua/autoservice/WorkOrder.java`.
-- [ ] T031 [US2] Реалізувати відхилення та дедлайн одного кроку для роботи у `src/ua/autoservice/Task.java` та `src/ua/autoservice/WorkOrder.java`.
-- [ ] T032 [US2] Перерахувати кошторис після запчастини, погодження, відхилення або спливу дедлайну у `src/ua/autoservice/Estimate.java`.
+- [ ] T031 [US2] Реалізувати відхилення та дедлайн одного кроку для роботи у `src/ua/autoservice/Task.java` та `src/ua/autoservice/WorkOrder.java`; заборонити повторне погодження після відхилення або спливу дедлайну.
+- [ ] T032 [US2] Перерахувати кошторис після запчастини, погодження, відхилення або спливу дедлайну у `src/ua/autoservice/Estimate.java` через `BigDecimal` у UAH із округленням `HALF_UP` до двох десяткових знаків.
 - [ ] T033 [US2] Додати консольну демонстрацію запчастин, погодження, відхилення й дедлайну у `src/ua/autoservice/Main.java`.
 - [ ] T034 [US2] Додати перевірки роботи запчастин і сценаріїв погодження в `tests/ua/autoservice/StateTransitionTests.java`.
 
@@ -102,7 +102,7 @@
 - [ ] T040 [US3] Додати демонстрацію успішних і відхилених переходів завершення, скасування, призупинення й відновлення у `src/ua/autoservice/Main.java`.
 - [ ] T041 [US3] Реалізувати повну матрицю з 13 станів і перевірку 20 дозволених переходів із виконаними передумовами в `tests/ua/autoservice/StateTransitionTests.java`.
 - [ ] T042 [US3] Перевірити всі заборонені пари та незмінність знімка статусу, робіт, запчастин і кошторису після відмови в `tests/ua/autoservice/StateTransitionTests.java`.
-- [ ] T043 [US3] Додати перевірку неповних даних, зайнятого слота, атрибута марки `make` автомобіля та недопустимого повторного призупинення/відновлення в `tests/ua/autoservice/StateTransitionTests.java`.
+- [ ] T043 [US3] Додати перевірку неповних даних, зайнятого слота, звільнення слота після скасування запису, атрибута марки `make` автомобіля, формату номера `DEMO-001`, некоректних вартостей і кількостей та недопустимого повторного призупинення/відновлення в `tests/ua/autoservice/StateTransitionTests.java`.
 
 **Checkpoint**: Історія 3 перевіряє повну матрицю станів і гарантує атомарну відмову без мутацій.
 
