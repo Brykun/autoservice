@@ -1,7 +1,7 @@
-# Specification Quality Checklist: Навчальна інформаційна система «Автосервіс»
+# Specification Quality Checklist: Інформаційна система «Автосервіс»
 
 **Purpose**: Validate specification completeness and quality before proceeding to planning
-**Created**: 2026-11-11
+**Created**: 2026-12-13
 **Feature**: [spec.md](../spec.md)
 
 ## Content Quality
