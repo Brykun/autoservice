@@ -26,7 +26,8 @@ public class StateTransitionTests {
     }
 
     private static WorkOrder createOrder(WorkOrderStatus status) {
-        WorkOrder order = new WorkOrder("TEST");
+        WorkOrder order = injector.getInstance(WorkOrder.class);
+        order.setOrderId("TEST");
         if (status == WorkOrderStatus.APPOINTMENT_REQUESTED) return order;
         if (status == WorkOrderStatus.APPOINTMENT_CANCELLED) {
             order.cancel();

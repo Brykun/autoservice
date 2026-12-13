@@ -246,3 +246,8 @@ Task: "T034 Записати локальний HTML у target/autoservice.html"
 ## Phase 8: Convergence
 
 - [X] T073 Доповнити `docs/crc.md` картками для всіх 17 фактичних класів ПР3, синхронізованими з `docs/crc.xlsx`: обов’язки ліворуч, співвиконавці праворуч і назва класу вгорі кожної картки per FR-017, FR-020 (partial)
+
+## Phase 9: Convergence
+
+- [X] T074 [CRITICAL] Усунути поза-Guice шляхи створення `WorkOrder` у `src/main/java/ua/autoservice/WorkOrder.java`: залишити єдиний позначений `@Inject` конструктор із `IWorkOrderRepository`, прибрати конструктор `WorkOrder(String)` або забезпечити його недоступність поза відновленням через репозиторій, і гарантувати, що `save()` неможливо викликати без впровадженого репозиторію per Constitution V, FR-004 та FR-015 (contradicts)
+- [X] T075 Зробити ідемпотентне збереження композиції повним: у `src/main/java/ua/autoservice/SqliteWorkOrderRepository.java` видаляти застарілі рядки `repair_tasks` і `spare_parts`, яких уже немає в поточному `WorkOrder`, і використовувати стабільні логічні ідентифікатори замість ідентифікації ремонтних робіт лише за поточним індексом списку per FR-008 та SC-002 (partial)

@@ -33,9 +33,36 @@ class WorkOrderRepositoryTests {
                 .filter(constructor -> java.lang.reflect.Modifier.isPublic(constructor.getModifiers()))
                 .filter(constructor -> constructor.isAnnotationPresent(com.google.inject.Inject.class))
                 .findFirst().orElse(null));
+        assertFalse(java.util.Arrays.stream(WorkOrder.class.getConstructors())
+                .anyMatch(constructor -> java.lang.reflect.Modifier.isPublic(constructor.getModifiers())
+                        && constructor.getParameterCount() == 1
+                        && constructor.getParameterTypes()[0] == String.class));
         assertNotNull(injector.getInstance(IWorkOrderRepository.class));
         assertInstanceOf(SqliteWorkOrderRepository.class, repository);
         assertNotNull(order);
+    }
+
+    @Test
+    void repeatedSaveRemovesStaleCompositionRows() {
+        WorkOrder initial = injector.getInstance(WorkOrder.class);
+        initial.setOrderId("WO-RECONCILE");
+        initial.restoreRepairTask(new RepairTask("Стара робота", new BigDecimal("10"), false));
+        initial.restoreRepairTask(new RepairTask("Актуальна робота", new BigDecimal("20"), false));
+        initial.restoreSparePart(new SparePart("Стара запчастина", new BigDecimal("5"), 1));
+        initial.restoreSparePart(new SparePart("Актуальна запчастина", new BigDecimal("7"), 1));
+        initial.save();
+
+        WorkOrder replacement = injector.getInstance(WorkOrder.class);
+        replacement.setOrderId("WO-RECONCILE");
+        replacement.restoreRepairTask(new RepairTask("Актуальна робота", new BigDecimal("20"), false));
+        replacement.restoreSparePart(new SparePart("Актуальна запчастина", new BigDecimal("7"), 1));
+        replacement.save();
+
+        WorkOrder stored = repository.findById("WO-RECONCILE").orElseThrow();
+        assertEquals(1, stored.getTasks().size());
+        assertEquals("Актуальна робота", stored.getTasks().get(0).getDescription());
+        assertEquals(1, stored.getSpareParts().size());
+        assertEquals("Актуальна запчастина", stored.getSpareParts().get(0).getName());
     }
 
     @Test

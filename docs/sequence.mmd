@@ -36,6 +36,7 @@ sequenceDiagram
         SQLite->>SQLite: upsert work_orders
         SQLite->>SQLite: upsert repair_tasks
         SQLite->>SQLite: upsert spare_parts
+        SQLite->>SQLite: видалити застарілі repair_tasks/spare_parts поза поточною композицією
         alt Повний успіх
             SQLite-->>Repository: commit
         else Помилка SQL

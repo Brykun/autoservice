@@ -3,9 +3,13 @@ package ua.autoservice;
 import com.google.inject.Inject;
 import java.math.BigDecimal;
 import java.sql.*;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 
 public class SqliteWorkOrderRepository implements IWorkOrderRepository {
     private final Connection connection;
@@ -96,6 +100,7 @@ public class SqliteWorkOrderRepository implements IWorkOrderRepository {
             failNextRepairTaskInsert = false;
             throw new SQLException("Примусова перевірка rollback");
         }
+        Set<String> stableTaskIds = new HashSet<>();
         try (PreparedStatement statement = connection.prepareStatement("""
             INSERT INTO repair_tasks(task_id, order_id, description, price_text, additional,
                                      approval_status, completed)
@@ -108,10 +113,9 @@ public class SqliteWorkOrderRepository implements IWorkOrderRepository {
                 approval_status = excluded.approval_status,
                 completed = excluded.completed
             """)) {
-            int index = 0;
             for (RepairTask task : workOrder.getTasks()) {
-                index++;
-                String taskId = "RT-" + workOrder.getOrderId() + "-" + index;
+                String taskId = stableRepairTaskId(workOrder.getOrderId(), task);
+                stableTaskIds.add(taskId);
                 statement.setString(1, taskId);
                 statement.setString(2, workOrder.getOrderId());
                 statement.setString(3, task.getDescription());
@@ -122,9 +126,11 @@ public class SqliteWorkOrderRepository implements IWorkOrderRepository {
                 statement.executeUpdate();
             }
         }
+        deleteStaleRepairTasks(workOrder.getOrderId(), stableTaskIds);
     }
 
     private void upsertSpareParts(WorkOrder workOrder) throws SQLException {
+        Set<String> stablePartIds = new HashSet<>();
         try (PreparedStatement statement = connection.prepareStatement("""
             INSERT INTO spare_parts(part_id, order_id, name, price_text, quantity)
             VALUES (?, ?, ?, ?, ?)
@@ -134,10 +140,10 @@ public class SqliteWorkOrderRepository implements IWorkOrderRepository {
                 price_text = excluded.price_text,
                 quantity = excluded.quantity
             """)) {
-            int index = 0;
             for (SparePart part : workOrder.getSpareParts()) {
-                index++;
-                statement.setString(1, "SP-" + workOrder.getOrderId() + "-" + index);
+                String partId = stableSparePartId(workOrder.getOrderId(), part);
+                stablePartIds.add(partId);
+                statement.setString(1, partId);
                 statement.setString(2, workOrder.getOrderId());
                 statement.setString(3, part.getName());
                 statement.setString(4, Estimate.normalizeMoney(part.getPrice()).toPlainString());
@@ -145,6 +151,57 @@ public class SqliteWorkOrderRepository implements IWorkOrderRepository {
                 statement.executeUpdate();
             }
         }
+        deleteStaleSpareParts(workOrder.getOrderId(), stablePartIds);
+    }
+
+    private void deleteStaleRepairTasks(String orderId, Set<String> stableTaskIds) throws SQLException {
+        try (PreparedStatement select = connection.prepareStatement(
+                     "SELECT task_id FROM repair_tasks WHERE order_id = ?");
+             PreparedStatement delete = connection.prepareStatement(
+                     "DELETE FROM repair_tasks WHERE task_id = ?")) {
+            select.setString(1, orderId);
+            try (ResultSet rows = select.executeQuery()) {
+                while (rows.next()) {
+                    String taskId = rows.getString("task_id");
+                    if (!stableTaskIds.contains(taskId)) {
+                        delete.setString(1, taskId);
+                        delete.executeUpdate();
+                    }
+                }
+            }
+        }
+    }
+
+    private void deleteStaleSpareParts(String orderId, Set<String> stablePartIds) throws SQLException {
+        try (PreparedStatement select = connection.prepareStatement(
+                     "SELECT part_id FROM spare_parts WHERE order_id = ?");
+             PreparedStatement delete = connection.prepareStatement(
+                     "DELETE FROM spare_parts WHERE part_id = ?")) {
+            select.setString(1, orderId);
+            try (ResultSet rows = select.executeQuery()) {
+                while (rows.next()) {
+                    String partId = rows.getString("part_id");
+                    if (!stablePartIds.contains(partId)) {
+                        delete.setString(1, partId);
+                        delete.executeUpdate();
+                    }
+                }
+            }
+        }
+    }
+
+    private static String stableRepairTaskId(String orderId, RepairTask task) {
+        String logicalKey = orderId + "\0" + task.getDescription() + "\0" + task.isAdditional();
+        return "RT-" + stableUuid(logicalKey);
+    }
+
+    private static String stableSparePartId(String orderId, SparePart part) {
+        String logicalKey = orderId + "\0" + part.getName();
+        return "SP-" + stableUuid(logicalKey);
+    }
+
+    private static String stableUuid(String logicalKey) {
+        return UUID.nameUUIDFromBytes(logicalKey.getBytes(StandardCharsets.UTF_8)).toString();
     }
 
     @Override

@@ -22,13 +22,6 @@ public class WorkOrder {
         this.estimate = new Estimate("EST-" + orderId);
     }
 
-    public WorkOrder(String orderId) {
-        this.repository = null;
-        this.orderId = orderId;
-        this.status = WorkOrderStatus.APPOINTMENT_REQUESTED;
-        this.estimate = new Estimate("EST-" + orderId);
-    }
-
     public String getOrderId() { return orderId; }
     public void setOrderId(String orderId) {
         if (orderId == null || orderId.trim().isEmpty()) {
