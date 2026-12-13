@@ -1,30 +1,68 @@
 package ua.autoservice;
 
+import com.google.inject.Inject;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
 public class WorkOrder {
-    private final String orderId;
+    private String orderId;
     private WorkOrderStatus status;
-    private final List<Task> tasks = new ArrayList<>();
+    private final IWorkOrderRepository repository;
+    private final List<RepairTask> tasks = new ArrayList<>();
     private final List<SparePart> parts = new ArrayList<>();
     private final Estimate estimate;
     private boolean additionalTaskProposed;
 
+    @Inject
+    public WorkOrder(IWorkOrderRepository repository) {
+        this.repository = repository;
+        this.orderId = "WO-DEMO";
+        this.status = WorkOrderStatus.APPOINTMENT_REQUESTED;
+        this.estimate = new Estimate("EST-" + orderId);
+    }
+
     public WorkOrder(String orderId) {
+        this.repository = null;
         this.orderId = orderId;
         this.status = WorkOrderStatus.APPOINTMENT_REQUESTED;
         this.estimate = new Estimate("EST-" + orderId);
     }
 
     public String getOrderId() { return orderId; }
+    public void setOrderId(String orderId) {
+        if (orderId == null || orderId.trim().isEmpty()) {
+            throw new IllegalArgumentException("Ідентифікатор замовлення не може бути порожнім");
+        }
+        this.orderId = orderId.trim();
+    }
+    public void save() {
+        if (repository == null) {
+            throw new IllegalStateException("Репозиторій не було впроваджено через Guice");
+        }
+        repository.save(this);
+    }
     public WorkOrderStatus getStatus() { return status; }
-    public List<Task> getTasks() { return Collections.unmodifiableList(tasks); }
+    public List<RepairTask> getTasks() { return Collections.unmodifiableList(tasks); }
     public List<SparePart> getSpareParts() { return Collections.unmodifiableList(parts); }
     public Estimate getEstimate() { return estimate; }
+    public void restoreStatus(WorkOrderStatus status) {
+        if (status != null) this.status = status;
+    }
+    public void restoreRepairTask(RepairTask task) {
+        if (task != null) tasks.add(task);
+        recalculateEstimate();
+    }
+    public void restoreSparePart(SparePart part) {
+        if (part != null) parts.add(part);
+        recalculateEstimate();
+    }
+    public void setAdditionalTaskProposed(boolean additionalTaskProposed) {
+        this.additionalTaskProposed = additionalTaskProposed;
+    }
+    public boolean isAdditionalTaskProposed() { return additionalTaskProposed; }
 
-    public boolean addTask(Task task) {
+    public boolean addTask(RepairTask task) {
         if (task == null) return false;
         if (task.isAdditional()) {
             System.out.println("Відмова: додаткову роботу неможливо додати напряму. "
@@ -41,7 +79,7 @@ public class WorkOrder {
         return true;
     }
 
-    public boolean addAdditionalTask(Task task) {
+    public boolean addAdditionalTask(RepairTask task) {
         if (additionalTaskProposed || status != WorkOrderStatus.ESTIMATE_PREPARED
                 || task == null || !task.isAdditional()) {
             System.out.println("Відмова: пропозицію додаткової роботи неможливо повторно створити.");
@@ -82,7 +120,7 @@ public class WorkOrder {
                 && status != WorkOrderStatus.CANCELLED;
     }
 
-    public boolean proposeAdditionalTask(Task task) {
+    public boolean proposeAdditionalTask(RepairTask task) {
         return addAdditionalTask(task);
     }
 
@@ -152,8 +190,8 @@ public class WorkOrder {
     }
 
     public boolean allApprovedTasksCompleted() {
-        for (Task task : tasks) {
-            if (!task.isAdditional() || task.getApprovalStatus() == Task.ApprovalStatus.APPROVED) {
+        for (RepairTask task : tasks) {
+            if (!task.isAdditional() || task.getApprovalStatus() == RepairTask.ApprovalStatus.APPROVED) {
                 if (!task.isCompleted()) return false;
             }
         }
@@ -161,8 +199,8 @@ public class WorkOrder {
     }
 
     private boolean allAdditionalTasksApprovedAreCompleted() {
-        for (Task task : tasks) {
-            if (task.isAdditional() && task.getApprovalStatus() == Task.ApprovalStatus.APPROVED
+        for (RepairTask task : tasks) {
+            if (task.isAdditional() && task.getApprovalStatus() == RepairTask.ApprovalStatus.APPROVED
                     && !task.isCompleted()) return false;
         }
         return true;
@@ -174,8 +212,8 @@ public class WorkOrder {
                     + "роботи не перебувають у стані виконання.");
             return false;
         }
-        for (Task task : tasks) {
-            if (!task.isAdditional() || task.getApprovalStatus() == Task.ApprovalStatus.APPROVED) {
+        for (RepairTask task : tasks) {
+            if (!task.isAdditional() || task.getApprovalStatus() == RepairTask.ApprovalStatus.APPROVED) {
                 task.setCompleted(true);
             }
         }

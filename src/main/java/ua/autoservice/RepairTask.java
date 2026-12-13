@@ -2,7 +2,7 @@ package ua.autoservice;
 
 import java.math.BigDecimal;
 
-public class Task {
+public class RepairTask {
     public enum ApprovalStatus { PENDING, APPROVED, REJECTED, DEADLINE_EXPIRED }
 
     private final String description;
@@ -11,11 +11,11 @@ public class Task {
     private ApprovalStatus approvalStatus;
     private boolean completed;
 
-    public Task(String description, BigDecimal price) {
+    public RepairTask(String description, BigDecimal price) {
         this(description, price, false);
     }
 
-    public Task(String description, BigDecimal price, boolean additional) {
+    public RepairTask(String description, BigDecimal price, boolean additional) {
         if (description == null || description.trim().isEmpty()) {
             throw new IllegalArgumentException("Опис роботи не може бути порожнім");
         }
@@ -63,4 +63,9 @@ public class Task {
 
     public void setCompleted(boolean completed) { this.completed = completed; }
     public boolean isCompleted() { return completed; }
+
+    public void setApprovalStatus(ApprovalStatus approvalStatus) {
+        if (approvalStatus == null) throw new IllegalArgumentException("Статус погодження не може бути порожнім");
+        this.approvalStatus = approvalStatus;
+    }
 }

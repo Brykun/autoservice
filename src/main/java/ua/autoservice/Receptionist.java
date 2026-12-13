@@ -1,5 +1,6 @@
 package ua.autoservice;
 
+import com.google.inject.Injector;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.HashMap;
@@ -9,10 +10,16 @@ public class Receptionist extends Person implements IOrderProcessor {
     private final String employeeId;
     private final Set<String> confirmedSlots = new HashSet<>();
     private final Map<String, Appointment> confirmedAppointments = new HashMap<>();
+    private final Injector injector;
 
     public Receptionist(String fullName, String employeeId) {
+        this(fullName, employeeId, null);
+    }
+
+    public Receptionist(String fullName, String employeeId, Injector injector) {
         super(fullName);
         this.employeeId = employeeId;
+        this.injector = injector;
     }
 
     public String getEmployeeId() { return employeeId; }
@@ -31,7 +38,7 @@ public class Receptionist extends Person implements IOrderProcessor {
             return false;
         }
         confirmedSlots.add(appointment.getDesiredTime());
-        WorkOrder order = new WorkOrder("WO-" + appointment.getCar().getRegistrationNumber());
+        WorkOrder order = createWorkOrderForDomain("WO-" + appointment.getCar().getRegistrationNumber());
         if (!order.tryTransition(WorkOrderStatus.APPOINTMENT_CONFIRMED, "Підтвердження запису")) {
             confirmedSlots.remove(appointment.getDesiredTime());
             return false;
@@ -64,11 +71,20 @@ public class Receptionist extends Person implements IOrderProcessor {
                     + "на відповідному часовому слоті.");
             return null;
         }
-        WorkOrder order = new WorkOrder("WO-" + appointment.getCar().getRegistrationNumber());
+        WorkOrder order = createWorkOrderForDomain("WO-" + appointment.getCar().getRegistrationNumber());
         order.tryTransition(WorkOrderStatus.APPOINTMENT_CONFIRMED, "Підтвердження запису");
         order.tryTransition(WorkOrderStatus.DIAGNOSTICS, "Приймання автомобіля");
-        order.addTask(new Task("Діагностика та огляд", new java.math.BigDecimal("500")));
+        order.addTask(new RepairTask("Діагностика та огляд", new java.math.BigDecimal("500")));
         order.tryTransition(WorkOrderStatus.ESTIMATE_PREPARED, "Створення кошторису");
+        return order;
+    }
+
+    private WorkOrder createWorkOrderForDomain(String orderId) {
+        if (injector == null) {
+            throw new IllegalStateException("Receptionist потребує Injector для створення замовлення");
+        }
+        WorkOrder order = injector.getInstance(WorkOrder.class);
+        order.setOrderId(orderId);
         return order;
     }
 

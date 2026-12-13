@@ -24,7 +24,7 @@ public class CarOwner extends Person implements IOrderProcessor {
     @Override
     public String getRole() { return "Власник"; }
 
-    public boolean approveTask(WorkOrder order, Task task) {
+    public boolean approveTask(WorkOrder order, RepairTask task) {
         if (order == null || task == null
                 || order.getStatus() != WorkOrderStatus.APPROVAL_PENDING
                 || !order.getTasks().contains(task)
@@ -33,7 +33,7 @@ public class CarOwner extends Person implements IOrderProcessor {
         return order.tryTransition(WorkOrderStatus.APPROVED, "Погодження власником");
     }
 
-    public boolean rejectTask(WorkOrder order, Task task) {
+    public boolean rejectTask(WorkOrder order, RepairTask task) {
         if (order == null || task == null
                 || order.getStatus() != WorkOrderStatus.APPROVAL_PENDING
                 || !order.getTasks().contains(task)

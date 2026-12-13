@@ -1,10 +1,26 @@
 sequenceDiagram
+    actor Main as Головний клас
+    participant Guice as AutoServiceModule / Injector
+    participant Repository as IWorkOrderRepository
+    participant SQLite as SqliteWorkOrderRepository
+    participant HTML as HtmlReportWriter
     actor Owner as Власник авто
     participant Receptionist as Приймальник
     participant Mechanic as Механік
     participant Supply as PartsSupplyService
     participant WorkOrder as WorkOrder
     participant Estimate as Estimate
+
+    Main->>Guice: createInjector(AutoServiceModule)
+    Main->>Guice: injector.getInstance(WorkOrder)
+    Guice->>Repository: Constructor Injection
+    Repository->>SQLite: bind(IWorkOrderRepository, SqliteWorkOrderRepository)
+    Main->>WorkOrder: save()
+    WorkOrder->>Repository: save(this)
+    Repository->>SQLite: atomic transaction
+    SQLite->>SQLite: upsert work_orders
+    SQLite->>SQLite: upsert repair_tasks
+    SQLite->>SQLite: commit / rollback
 
     Owner->>Receptionist: requestDiagnostic(Owner, Car, reason, desiredTime)
     alt Дані повні й слот вільний
@@ -49,3 +65,7 @@ sequenceDiagram
     WorkOrder->>WorkOrder: tryTransition(WORK_IN_PROGRESS)
     Mechanic->>WorkOrder: completeAllApproved()
     WorkOrder-->>Mechanic: статус COMPLETED або відмова
+    Main->>Repository: findAll()
+    Repository->>SQLite: SQL читання
+    SQLite-->>Repository: повні графи
+    Main->>HTML: write(target/autoservice.html)

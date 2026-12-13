@@ -1,11 +1,24 @@
 package ua.autoservice;
 
+import com.google.inject.Guice;
+import com.google.inject.Injector;
 import java.math.BigDecimal;
 import java.util.EnumSet;
 import java.lang.reflect.Method;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class StateTransitionTests {
     private static int assertions;
+    private static Injector injector;
+
+    @Test
+    void runBaseline719Checks() {
+        assertions = 0;
+        injector = Guice.createInjector(new AutoServiceModule());
+        main(new String[0]);
+        assertEquals(719, assertions, "Оригінальні перевірки ПР2 мають залишитися повними");
+    }
 
     private static void check(boolean condition, String message) {
         assertions++;
@@ -55,7 +68,7 @@ public class StateTransitionTests {
                 || status == WorkOrderStatus.CANCELLED) return order;
 
         if (status == WorkOrderStatus.APPROVAL_PENDING) {
-            Task task = new Task("Додаткова робота", new BigDecimal("100"), true);
+            RepairTask task = new RepairTask("Додаткова робота", new BigDecimal("100"), true);
             order.proposeAdditionalTask(task);
             return order;
         }
@@ -65,7 +78,7 @@ public class StateTransitionTests {
                 || status == WorkOrderStatus.WORK_IN_PROGRESS
                 || status == WorkOrderStatus.UNFINISHED
                 || status == WorkOrderStatus.COMPLETED) {
-            Task task = new Task("Додаткова робота", new BigDecimal("100"), true);
+            RepairTask task = new RepairTask("Додаткова робота", new BigDecimal("100"), true);
             order.proposeAdditionalTask(task);
             if (status == WorkOrderStatus.APPROVED) {
                 task.approve();
@@ -92,9 +105,9 @@ public class StateTransitionTests {
                 || status == WorkOrderStatus.UNFINISHED
                 || status == WorkOrderStatus.COMPLETED) {
             if (order.getStatus() != WorkOrderStatus.WORK_IN_PROGRESS) {
-                for (Task task : order.getTasks()) {
+                for (RepairTask task : order.getTasks()) {
                     if (task.isAdditional()
-                            && task.getApprovalStatus() == Task.ApprovalStatus.APPROVED) {
+                            && task.getApprovalStatus() == RepairTask.ApprovalStatus.APPROVED) {
                         task.setCompleted(true);
                     }
                 }
@@ -114,7 +127,7 @@ public class StateTransitionTests {
             if (order.getStatus() != WorkOrderStatus.WORK_IN_PROGRESS) {
                 order.tryTransition(WorkOrderStatus.WORK_IN_PROGRESS, "тест виконання");
             }
-            for (Task task : order.getTasks()) task.setCompleted(true);
+            for (RepairTask task : order.getTasks()) task.setCompleted(true);
             order.tryTransition(WorkOrderStatus.COMPLETED, "тест завершення");
         }
         return order;
@@ -143,7 +156,7 @@ public class StateTransitionTests {
             }
         }
 
-        Receptionist receptionist = new Receptionist("Олена", "REC-001");
+        Receptionist receptionist = new Receptionist("Олена", "REC-001", injector);
         Car car1 = new Car("TestMake", "TestModel", "DEMO-001");
         CarOwner owner = new CarOwner("Іван", "OWN-001", car1);
         Appointment valid = new Appointment(owner, car1, "Діагностика", "10:00");
@@ -199,7 +212,7 @@ public class StateTransitionTests {
         WorkOrder completedOrder = createOrder(WorkOrderStatus.COMPLETED);
         String completedBefore = snapshot(completedOrder);
         check(!completedOrder.resume(), "Відновлення завершеного ремонту дозволено");
-        check(!completedOrder.addTask(new Task("Заборонена робота", BigDecimal.ZERO)),
+        check(!completedOrder.addTask(new RepairTask("Заборонена робота", BigDecimal.ZERO)),
                 "Додавання роботи до завершеного замовлення дозволено");
         check(!completedOrder.addSparePart(new SparePart("Заборонена частина",
                         BigDecimal.ZERO, 1)),
@@ -210,7 +223,7 @@ public class StateTransitionTests {
         WorkOrder cancelledOrder = createOrder(WorkOrderStatus.CANCELLED);
         String cancelledBefore = snapshot(cancelledOrder);
         check(!cancelledOrder.resume(), "Відновлення скасованого ремонту дозволено");
-        check(!cancelledOrder.addTask(new Task("Заборонена робота", BigDecimal.ZERO)),
+        check(!cancelledOrder.addTask(new RepairTask("Заборонена робота", BigDecimal.ZERO)),
                 "Додавання роботи до скасованого замовлення дозволено");
         check(!cancelledOrder.addSparePart(new SparePart("Заборонена частина",
                         BigDecimal.ZERO, 1)),
@@ -230,7 +243,7 @@ public class StateTransitionTests {
         check(inProgressBefore.equals(snapshot(inProgressOrder)),
                 "Відмова відновлення поза UNFINISHED змінює дані");
 
-        Task additionalBypass = new Task("Обхідна пропозиція", BigDecimal.ONE, true);
+        RepairTask additionalBypass = new RepairTask("Обхідна пропозиція", BigDecimal.ONE, true);
         WorkOrder estimateOrder = createOrder(WorkOrderStatus.ESTIMATE_PREPARED);
         String estimateBefore = snapshot(estimateOrder);
         check(!estimateOrder.addTask(additionalBypass),
@@ -241,7 +254,7 @@ public class StateTransitionTests {
                 "Коректна пропозиція додаткової роботи відхилена");
         String proposedBefore = snapshot(estimateOrder);
         check(!estimateOrder.proposeAdditionalTask(
-                        new Task("Повторна пропозиція", BigDecimal.ONE, true)),
+                        new RepairTask("Повторна пропозиція", BigDecimal.ONE, true)),
                 "Повторна пропозиція додаткової роботи дозволена");
         check(proposedBefore.equals(snapshot(estimateOrder)),
                 "Повторна пропозиція змінила пов'язані дані");
@@ -277,7 +290,7 @@ public class StateTransitionTests {
         Receptionist approvalReceptionist = receptionist;
         approvalReceptionist.acceptCar(approvalOrder);
         approvalReceptionist.prepareEstimate(approvalOrder);
-        Task approvalTask = new Task("Погоджувальна перевірка", new BigDecimal("125.125"), true);
+        RepairTask approvalTask = new RepairTask("Погоджувальна перевірка", new BigDecimal("125.125"), true);
         check(approvalOrder.proposeAdditionalTask(approvalTask),
                 "Не запропоновано тестову додаткову роботу");
         BigDecimal beforeApproval = approvalOrder.getEstimate().getTotal();
@@ -292,7 +305,7 @@ public class StateTransitionTests {
                 "Кошторис після погодження має некоректну суму");
 
         WorkOrder deadlineOrder = receptionist.createWorkOrder(valid);
-        Task deadlineTask = new Task("Додаткова перевірка", new BigDecimal("100"), true);
+        RepairTask deadlineTask = new RepairTask("Додаткова перевірка", new BigDecimal("100"), true);
         deadlineOrder.proposeAdditionalTask(deadlineTask);
         deadlineTask.expireDeadline();
         check(deadlineOrder.tryTransition(WorkOrderStatus.DEADLINE_EXPIRED, "тест дедлайну"),
@@ -343,7 +356,7 @@ public class StateTransitionTests {
     private static String snapshot(WorkOrder order) {
         StringBuilder result = new StringBuilder();
         result.append(order.getStatus()).append('|').append(order.getEstimate().getTotal()).append('|');
-        for (Task task : order.getTasks()) {
+        for (RepairTask task : order.getTasks()) {
             result.append(task.getDescription()).append(':')
                     .append(task.getApprovalStatus()).append(':')
                     .append(task.isCompleted()).append(';');

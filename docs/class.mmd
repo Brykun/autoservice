@@ -82,18 +82,20 @@ classDiagram
     class WorkOrder {
         -final String orderId
         -WorkOrderStatus status
-        -final List~Task~ tasks
+        -final IWorkOrderRepository repository
+        -final List~RepairTask~ tasks
         -final List~SparePart~ parts
         -final Estimate estimate
         -boolean additionalTaskProposed
-        +WorkOrder(orderId : String)
+        +@Inject WorkOrder(repository : IWorkOrderRepository)
+        +save() void
         +getOrderId() String
         +getStatus() WorkOrderStatus
-        +getTasks() List~Task~
+        +getTasks() List~RepairTask~
         +getSpareParts() List~SparePart~
         +getEstimate() Estimate
-        +addTask(task : Task) boolean
-        +addAdditionalTask(task : Task) boolean
+        +addTask(task : RepairTask) boolean
+        +addAdditionalTask(task : RepairTask) boolean
         +addSparePart(part : SparePart) boolean
         +canAddTask() boolean
         +canAddSparePart() boolean
@@ -124,7 +126,7 @@ classDiagram
         CANCELLED
     }
 
-    class Task {
+    class RepairTask {
         <<enum ApprovalStatus>>
         PENDING
         APPROVED
@@ -135,8 +137,8 @@ classDiagram
         -final boolean additional
         -ApprovalStatus approvalStatus
         -boolean completed
-        +Task(description : String, price : BigDecimal)
-        +Task(description : String, price : BigDecimal, additional : boolean)
+        +RepairTask(description : String, price : BigDecimal)
+        +RepairTask(description : String, price : BigDecimal, additional : boolean)
         +getDescription() String
         +getPrice() BigDecimal
         +isAdditional() boolean
@@ -194,7 +196,7 @@ classDiagram
     Receptionist "1" --> "0..*" Appointment : підтверджує
     Receptionist ..> WorkOrder : створює
     Receptionist ..> Car : приймає
-    WorkOrder "1" *-- "0..*" Task : містить
+    WorkOrder "1" *-- "0..*" RepairTask : містить
     WorkOrder "1" *-- "0..*" SparePart : облік запчастин
     WorkOrder "1" *-- "1" Estimate : має кошторис
     WorkOrder --> WorkOrderStatus : status

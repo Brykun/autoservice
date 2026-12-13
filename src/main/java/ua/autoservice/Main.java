@@ -1,10 +1,15 @@
 package ua.autoservice;
 
+import com.google.inject.Guice;
+import com.google.inject.Injector;
+import java.nio.file.Path;
 import java.math.BigDecimal;
 
 public class Main {
     public static void main(String[] args) {
-        Receptionist receptionist = new Receptionist("Олена Приймальна", "REC-001");
+        Injector injector = Guice.createInjector(new AutoServiceModule());
+        IWorkOrderRepository repository = injector.getInstance(IWorkOrderRepository.class);
+        Receptionist receptionist = new Receptionist("Олена Приймальна", "REC-001", injector);
         CarOwner owner = new CarOwner("Іван Власник", "OWN-001");
         Car car = new Car("TestMake", "TestModel", "DEMO-001");
 
@@ -17,13 +22,14 @@ public class Main {
         receptionist.confirmAppointment(incomplete);
 
         WorkOrder order = receptionist.createWorkOrder(valid);
+        order.setOrderId("WO-DEMO-001");
         receptionist.acceptCar(order);
-        order.addTask(new Task("Діагностика та огляд", new BigDecimal("500")));
+        order.addTask(new RepairTask("Діагностика та огляд", new BigDecimal("500")));
         receptionist.prepareEstimate(order);
 
         System.out.println("Початковий кошторис: " + order.getEstimate().getTotal() + " UAH");
 
-        Task additional = new Task("Заміна гальмівної колодки", new BigDecimal("1200"), true);
+        RepairTask additional = new RepairTask("Заміна гальмівної колодки", new BigDecimal("1200"), true);
         order.proposeAdditionalTask(additional);
         owner.approveTask(order, additional);
         additional.setCompleted(true);
@@ -36,12 +42,15 @@ public class Main {
         System.out.println("Поточний кошторис: " + order.getEstimate().getTotal() + " UAH");
 
         mechanic.completeApprovedWork(order);
+        order.save();
+        System.out.println("Підтверджене збереження замовлення: " + order.getOrderId());
 
         WorkOrder rejected = receptionist.createWorkOrder(valid);
+        rejected.setOrderId("WO-DEMO-002");
         receptionist.acceptCar(rejected);
-        rejected.addTask(new Task("Базова перевірка", new BigDecimal("300")));
+        rejected.addTask(new RepairTask("Базова перевірка", new BigDecimal("300")));
         receptionist.prepareEstimate(rejected);
-        Task extraRejected = new Task("Додаткова перевірка", new BigDecimal("100"), true);
+        RepairTask extraRejected = new RepairTask("Додаткова перевірка", new BigDecimal("100"), true);
         rejected.proposeAdditionalTask(extraRejected);
         owner.rejectTask(rejected, extraRejected);
         rejected.tryTransition(WorkOrderStatus.WORK_IN_PROGRESS, "Виконувати без додаткової роботи");
@@ -50,13 +59,26 @@ public class Main {
         rejected.resume();
         rejected.completeAllApproved();
         rejected.cancel();
+        rejected.save();
+        System.out.println("Підтверджене збереження замовлення: " + rejected.getOrderId());
 
         WorkOrder deadlineOrder = receptionist.createWorkOrder(valid);
-        Task deadlineTask = new Task("Додаткова перевірка гальм", new BigDecimal("400"), true);
+        deadlineOrder.setOrderId("WO-DEMO-003");
+        RepairTask deadlineTask = new RepairTask("Додаткова перевірка гальм", new BigDecimal("400"), true);
         deadlineOrder.proposeAdditionalTask(deadlineTask);
         deadlineTask.expireDeadline();
         deadlineOrder.tryTransition(WorkOrderStatus.DEADLINE_EXPIRED, "Дедлайн погодження");
         deadlineOrder.tryTransition(WorkOrderStatus.WORK_IN_PROGRESS, "Виконання без простроченої роботи");
+        deadlineOrder.save();
+        System.out.println("Підтверджене збереження замовлення: " + deadlineOrder.getOrderId());
+
+        for (WorkOrder stored : repository.findAll()) {
+            System.out.println("Прочитано з БД: " + stored.getOrderId()
+                    + ", стан " + stored.getStatus()
+                    + ", кошторис " + stored.getEstimate().getTotal() + " UAH");
+        }
+        new HtmlReportWriter(repository).write(Path.of("target/autoservice.html"));
+        System.out.println("Створено target/autoservice.html");
 
         System.out.println("Демонстрація автосервісу завершена.");
     }

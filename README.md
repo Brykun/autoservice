@@ -1,22 +1,31 @@
 # Автосервіс (autoservice)
 
-**Практична робота №1**
+Навчальний консольний проєкт «Автосервіс» для практичних робіт ПР2 і ПР3.
+Підтримується Java 21, Maven, Google Guice 7 і локальний SQLite.
 
-**Дисципліна:** Об'єктно-орієнтоване проєктування
+## Збірка і перевірки
 
-**Тема:** Об'єктно-орієнтований аналіз предметної області за допомогою ШІ-агентів з використанням UML-діаграм.
+```sh
+mvn clean package
+mvn test
+mvn -q exec:java -Dexec.mainClass=ua.autoservice.Main
+```
 
-**Виконав:** Брикун Вадим Тарасович
+Повторний запуск виконується тією самою Maven-командою без `mvn clean`.
 
-## Опис проєкту
+## Локальні артефакти
 
-Навчальний проєкт інформаційної системи «Автосервіс».
+- `target/autoservice.db` — локальна база SQLite.
+- `target/autoservice.html` — статична HTML-сторінка, прочитана через `IWorkOrderRepository`.
+- `target/surefire-reports/` — звіти JUnit і Maven Surefire.
 
-Система передбачає:
-- Онлайн-запис автомобіля на діагностику.
-- Створення замовлення-наряду та кошторису.
-- Облік виконаних робіт і використаних запчастин.
-- Погодження власником додаткових ремонтних робіт.
+Каталог `target/` ігнорувався Git; `pom.xml` налаштовує `exec.mainClass=ua.autoservice.Main`.
+
+## Архітектура
+
+`WorkOrder` отримує `IWorkOrderRepository` через Constructor Injection у Google Guice.
+SQL і JDBC містяться лише в `SqliteWorkOrderRepository`; модуль `AutoServiceModule`
+надає з’єднання `jdbc:sqlite:target/autoservice.db`.
 
 ## UML-діаграми
 
@@ -24,31 +33,5 @@
 - [Діаграма класів](docs/class.mmd)
 - [Діаграма послідовності](docs/sequence.mmd)
 - [Діаграма станів](docs/state.mmd)
-- [CRC-картки](docs/crc.xlsx)
-
-## Консольний прототип
-
-Прототип реалізує локальний життєвий цикл запису, ремонту, кошторису та постачання запчастин.
-Потрібні JDK 17 або новіша версія та POSIX-сумісна оболонка.
-
-З кореня репозиторію:
-
-```sh
-javac -d out -encoding UTF-8 src/ua/autoservice/*.java
-java -cp out ua.autoservice.Main
-```
-
-Перевірка матриці переходів:
-
-```sh
-javac -d out -encoding UTF-8 src/ua/autoservice/*.java tests/ua/autoservice/*.java
-java -ea -cp out ua.autoservice.StateTransitionTests
-```
-
-## Використані інструменти
-
-- GitHub Codespaces
-- GitHub Copilot
-- GitHub Spec Kit
-- PlantUML
-- Mermaid
+- [CRC-картки](docs/crc.md)
+- [Попередній CRC XLSX](docs/crc.xlsx)

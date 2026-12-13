@@ -17,10 +17,10 @@ public class Estimate {
         return value.setScale(2, RoundingMode.HALF_UP);
     }
 
-    public BigDecimal calculateTotal(List<Task> tasks, List<SparePart> parts) {
+    public BigDecimal calculateTotal(List<RepairTask> tasks, List<SparePart> parts) {
         BigDecimal sum = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
-        for (Task task : tasks) {
-            if (!task.isAdditional() || task.getApprovalStatus() == Task.ApprovalStatus.APPROVED) {
+        for (RepairTask task : tasks) {
+            if (!task.isAdditional() || task.getApprovalStatus() == RepairTask.ApprovalStatus.APPROVED) {
                 sum = sum.add(task.getPrice());
             }
         }

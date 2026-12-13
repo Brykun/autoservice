@@ -6,6 +6,7 @@ actor "Власник авто" as CarOwner
 actor "Приймальник" as Receptionist
 actor "Механік" as Mechanic
 actor "Сервіс запчастин" as SparePartService
+actor "Застосунок Maven" as Application
 
 rectangle "Інформаційна система «Автосервіс»" {
   usecase "Записатися на\nдіагностику" as UC_Diagnosis
@@ -14,6 +15,11 @@ rectangle "Інформаційна система «Автосервіс»" {
   usecase "Погодити або відхилити\nдодаткові роботи" as UC_Approval
   usecase "Імітувати постачання\nзапчастин" as UC_Supply
   usecase "Завершити, призупинити,\nвідновити або скасувати" as UC_Lifecycle
+  usecase "Створити замовлення через Injector" as UC_DI
+  usecase "Атомарно зберегти композицію в SQLite" as UC_Save
+  usecase "Повторно прочитати замовлення" as UC_Read
+  usecase "Формувати target/autoservice.html" as UC_HTML
+  usecase "Перевірити узгодження SQLite і HTML" as UC_Check
 }
 
 CarOwner -- UC_Diagnosis
@@ -28,4 +34,13 @@ UC_Approval .> UC_Repair : <<extend>>
 UC_Repair ..> UC_Supply : <<include>>
 Mechanic -- UC_Lifecycle
 Receptionist -- UC_Lifecycle
+Application -- UC_DI
+Application -- UC_Save
+Application -- UC_Read
+Application -- UC_HTML
+Application -- UC_Check
+UC_Save ..> UC_DI : <<include>>
+UC_Read ..> UC_Save : <<include>>
+UC_HTML ..> UC_Read : <<include>>
+UC_Check ..> UC_HTML : <<include>>
 @enduml
