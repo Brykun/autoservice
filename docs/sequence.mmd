@@ -1,76 +1,51 @@
 sequenceDiagram
-    actor Owner as Власник авто
-    participant Scheduler as AppointmentScheduler
-    actor Receptionist as Приймальник
-    participant Order as WorkOrder
+    actor CarOwner as Власник авто
+    participant Receptionist as Receptionist
+    participant Mechanic as Mechanic
+    participant Task as Task
     participant Estimate as Estimate
-    actor Mechanic as Механік
-    participant Additional as AdditionalWork
-    participant Part as SparePart
+    participant SparePart as SparePart
+    participant WorkOrder as WorkOrder
 
-    Owner->>Scheduler: bookAppointment(vehicle, dateTime, reason)
-    Scheduler->>Scheduler: Перевірити вільний слот і дані
-    alt Дані коректні й слот вільний
-        Scheduler-->>Owner: Appointment підтверджено
-    else Дані неповні або некоректні
-        break Запис відхилено
-            Scheduler-->>Owner: Відхилити запис і вказати поля для виправлення
-        end
-    else Слот зайнятий
-        Scheduler-->>Owner: Запропонувати інший доступний час
-        alt Власник підтверджує новий доступний час
-            Owner->>Scheduler: reschedule(dateTime)
-            Scheduler-->>Owner: Appointment підтверджено
-        else Власник не підтверджує новий час
-            break Запис не створено
-                Scheduler-->>Owner: Збережено лише відхилений/незавершений запит
-            end
-        end
+    Note over CarOwner,Receptionist: Власник подає повні дані й бажаний час запису
+    alt Час доступний
+        Note over Receptionist: Запис підтверджено
+    else Дані неповні або час зайнятий
+        Note over Receptionist: Запропоновано виправити дані або інший час
+    else Власник скасовує запис
+        Note over CarOwner,Receptionist: Запис переходить до стану CANCELLED
     end
 
-    Receptionist->>Order: createWorkOrder(appointment)
-    Order->>Estimate: Створити кошторис базових робіт
-    Estimate-->>Receptionist: Кошторис підготовлено
-    Receptionist-->>Owner: Передати обсяг базових робіт
+    alt Запис підтверджено
+        Receptionist->>Receptionist: createWorkOrder()
+        Receptionist->>Estimate: calculateTotal()
+        Estimate-->>WorkOrder: Пов'язати узгоджений Estimate
+        WorkOrder->>WorkOrder: addTask(task : Task)
+        WorkOrder->>WorkOrder: addTask(task : Task, approved : boolean)
+    end
 
-    Mechanic->>Order: executeWork(order)
-    Mechanic->>Additional: Запропонувати додаткову роботу
-    Additional-->>Owner: Надіслати опис і вартість
-    Owner->>Additional: approve() або reject()
+    Mechanic->>Mechanic: processOrder(order : WorkOrder)
+    Mechanic->>Task: approve()
+    Mechanic->>SparePart: getPartPrice()
+    SparePart-->>Estimate: Передати вартість запчастини
+    Estimate-->>WorkOrder: Оновити кошторис
 
+    Note over Mechanic,CarOwner: Механік пропонує додаткову роботу з описом і ціною
     alt Власник погоджує
-        Additional->>Estimate: Додати до погодженого кошторису
-        Estimate->>Estimate: Перерахувати суму
-        Estimate-->>Mechanic: Дозволено виконати додаткову роботу
-        Mechanic->>Order: Виконати базові й погоджені роботи
+        CarOwner->>Task: approve()
+        Task->>Estimate: calculateTotal()
+        Estimate-->>Mechanic: Затверджений обсяг
     else Власник відхиляє
-        Additional->>Estimate: Виключити з фінального кошторису
-        Estimate-->>Mechanic: Виконувати лише базові роботи
-        Mechanic->>Order: Продовжити базові роботи
+        CarOwner->>Task: reject()
+        Task-->>Estimate: Виключити роботу з кошторису
     else Рішення не отримано до дедлайну
-        Additional->>Estimate: Не включати додаткову роботу
-        Estimate-->>Mechanic: Виконувати лише базові роботи до дедлайну
+        Task-->>Estimate: Не включати непогоджену роботу
     end
 
-    Mechanic->>Part: Перевірити запчастину у переліку
-    alt Запчастина відома
-        Mechanic->>Order: recordPart(part, quantity)
-        Order-->>Mechanic: Запчастину та кількість зафіксовано
-    else Запчастина поза базовим переліком
-        Mechanic->>Part: Додати SparePart з назвою і ціною
-        Mechanic->>Order: recordPart(newPart, quantity)
-        Mechanic->>Estimate: Додати вартість запчастини
-        Estimate-->>Mechanic: Кошторис оновлено
-    end
-
-    alt Скасувати замовлення
-        Mechanic->>Order: cancel()
-        Order-->>Order: Зберегти виконані роботи і запчастини
-        Order-->>Owner: Замовлення скасовано, дані збережено
-    else Незавершене замовлення
-        Mechanic->>Order: Зберегти поточний статус і виконані етапи
-        Order-->>Owner: Замовлення залишено незавершеним без втрати даних
-    else Роботи завершено
-        Mechanic->>Order: complete()
-        Order-->>Owner: Замовлення завершено
+    Mechanic->>WorkOrder: completeAllApproved()
+    alt Усі затверджені роботи завершено
+        WorkOrder-->>Mechanic: COMPLETED
+    else Скасування в ранньому стані
+        Mechanic->>WorkOrder: cancel()
+        WorkOrder-->>Mechanic: CANCELLED
     end

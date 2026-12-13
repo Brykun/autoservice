@@ -1,118 +1,92 @@
 classDiagram
-    class ServiceParticipant {
+    class Person {
         <<abstract>>
-        #String participantId
         #String fullName
-        #String phone
-        #ServiceParticipant(id, name, phone)
-        +getParticipantId() String
+        #Person(fullName)
+        +final getFullName() String
         +getRole()* String
     }
 
-    class VehicleOwner {
-        +List~Vehicle~ vehicles
-        +VehicleOwner(id, name, phone)
+    class IOrderProcessor {
+        <<interface>>
+        +processOrder(order : WorkOrder)
+    }
+
+    class CarOwner {
+        +String ownerId
+        +CarOwner(fullName, ownerId)
         +getRole() String
-        +requestAppointment(scheduler, vehicle, dateTime, reason)
-        +decideOnAdditionalWork(work, approved)
+        +processOrder(order : WorkOrder)
+        +approveTask(task : Task)
     }
 
     class Receptionist {
-        +Receptionist(id, name, phone)
+        +String employeeId
+        +Receptionist(fullName, employeeId)
         +getRole() String
-        +createWorkOrder(appointment) WorkOrder
+        +processOrder(order : WorkOrder)
+        +createWorkOrder() WorkOrder
     }
 
     class Mechanic {
-        +Mechanic(id, name, phone)
+        +String employeeId
+        +Mechanic(fullName, employeeId)
         +getRole() String
-        +executeWork(order) void
-        +recordPart(order, part, quantity) void
+        +processOrder(order : WorkOrder)
+        +completeApprovedWork(order : WorkOrder)
     }
 
-    class WorkExecutor {
-        <<interface>>
-        +executeWork(order) void
-    }
-
-    class Vehicle {
-        +String vin
-        +String make
+    class Car {
+        +String registrationNumber
         +String model
-        +int year
-        +Vehicle(vin, make, model, year)
-    }
-
-    class Appointment {
-        +String appointmentId
-        +DateTime scheduledAt
-        +String reason
-        +AppointmentStatus status
-        +Appointment(id, vehicle, scheduledAt, reason)
-        +confirm() void
-        +cancel() void
-        +reschedule(dateTime) void
-        +reschedule(dateTime, reason) void
-    }
-
-    class AppointmentScheduler {
-        -Set~DateTime~ availableSlots
-        +AppointmentScheduler(availableSlots)
-        +bookAppointment(owner, vehicle, dateTime, reason) Appointment
-        +bookAppointment(appointment) Appointment
+        +Car(registrationNumber, model)
     }
 
     class WorkOrder {
-        +String orderId
-        +WorkOrderStatus status
-        +WorkOrder(id, appointment, estimate)
-        +addPart(part, quantity) void
-        +complete() void
-        +cancel() void
+        +String status
+        +WorkOrder(orderId)
+        +addTask(task : Task)
+        +addTask(task : Task, approved : boolean)
+        +completeAllApproved()
+        +cancel() 
     }
 
-    class Estimate {
-        +Decimal laborCost
-        +List~AdditionalWork~ additionalWorks
-        +Estimate(laborCost)
-        +calculateTotal() Decimal
-    }
-
-    class AdditionalWork {
+    class Task {
         +String description
-        +Decimal cost
-        +ApprovalStatus approvalStatus
-        +AdditionalWork(description, cost)
-        +approve() void
-        +reject() void
+        +Decimal price
+        +String approvalStatus
+        +Task(description, price)
+        +approve()
+        +reject()
     }
 
     class SparePart {
-        +String partNumber
         +String name
-        +Decimal unitCost
-        +SparePart(partNumber, name, unitCost)
+        +Decimal price
+        +int quantity
+        +SparePart(name, price, quantity)
+        +getPartPrice() Decimal
     }
 
-    ServiceParticipant <|-- VehicleOwner
-    ServiceParticipant <|-- Receptionist
-    ServiceParticipant <|-- Mechanic
-    WorkExecutor <|.. Mechanic
-    VehicleOwner "1" o-- "0..*" Vehicle : володіє
-    Vehicle "1" --> "0..*" Appointment : записується на
-    AppointmentScheduler ..> VehicleOwner : перевіряє власника
-    AppointmentScheduler ..> Vehicle : перевіряє автомобіль
-    AppointmentScheduler ..> Appointment : реєструє слот
-    Receptionist ..> Appointment : приймає підтверджений запис
-    Receptionist ..> WorkOrder : створює
-    WorkOrder "1" --> "1" Appointment : оформлено за
-    WorkOrder "1" *-- "1" Estimate : містить
-    Estimate "1" *-- "0..*" AdditionalWork : пропонує
-    WorkOrder "0..*" --> "0..*" SparePart : облік кількості
-    Mechanic ..> WorkOrder : виконує
-    Mechanic ..> SparePart : реєструє
-    VehicleOwner ..> AdditionalWork : погоджує або відхиляє
+    class Estimate {
+        +String estimateId
+        +Decimal total
+        +Estimate(estimateId)
+        +calculateTotal() Decimal
+    }
 
-    note for ServiceParticipant "getParticipantId() є final; підкласи перевизначають getRole()."
-    note for Appointment "reschedule() перевантажений двома сигнатурами."
-    note for WorkOrder "Створюється лише для підтвердженого Appointment."
+    Person <|-- CarOwner
+    Person <|-- Receptionist
+    Person <|-- Mechanic
+    IOrderProcessor <|.. CarOwner
+    IOrderProcessor <|.. Receptionist
+    IOrderProcessor <|.. Mechanic
+    CarOwner "1" o-- "0..*" Car : володіє
+    Receptionist ..> WorkOrder : createWorkOrder()
+    WorkOrder "1" *-- "0..*" Task : містить
+    WorkOrder "1" *-- "0..*" SparePart : облік запчастин
+    WorkOrder "1" *-- "1" Estimate : має кошторис
+    Estimate "1" o-- "0..*" Task : включає базові й затверджені
+    Mechanic ..> Task : виконує
+    Mechanic ..> SparePart : реєструє
+    CarOwner ..> Task : погоджує
