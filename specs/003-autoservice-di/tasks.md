@@ -22,8 +22,8 @@
 - [ ] T005 Перенести всі production-класи з `src/ua/autoservice/` до `src/main/java/ua/autoservice/` без видалення наявної предметної поведінки ПР2.
 - [ ] T006 Перенести всі перевірки з `tests/ua/autoservice/` до `src/test/java/ua/autoservice/` і адаптувати їх до JUnit Jupiter/Maven без втрати перевірок ПР2.
 - [ ] T007 Перейменувати клас і всі посилання `Task` на `RepairTask` у `src/main/java/ua/autoservice/` і `src/test/java/ua/autoservice/`, зберігши атрибути й методи ПР2.
-- [ ] T008 Перевірити і за потреби оновити `.gitignore`, щоб каталог `target/` ігнорувався, а `README.md` лишався у Git і не мав бути відстежуваним винятком.
-- [ ] T009 [P] Зафіксувати порівняльний інвентар усіх сценаріїв і українських повідомлень ПР2 у `specs/003-autoservice-di/tasks.md` і не видаляти їх під час перенесення.
+- [ ] T008 Перевірити і за потреби оновити `.gitignore`, щоб каталог `target/` ігнорувався, а `README.md` залишався відстежуваним Git-файлом.
+- [ ] T009 [P] Створити і підтримувати baseline-артефакт `specs/003-autoservice-di/pr2-baseline.md` за комітом `936fe00` та оригінальним `tests/ua/autoservice/StateTransitionTests.java`: фактичні сценарії, 13 станів, українські повідомлення та очікувані наслідки без переходу до Java-реалізації.
 
 ## Phase 2: Foundational (Blocking Prerequisites)
 
@@ -37,7 +37,7 @@
 - [ ] T013 Створити клас `SqliteWorkOrderRepository` з єдиним JDBC URL `jdbc:sqlite:target/autoservice.db` і єдиною відповідальністю за схему, SQL, save/read у `src/main/java/ua/autoservice/SqliteWorkOrderRepository.java`.
 - [ ] T014 Створити модуль `AutoServiceModule` із прив’язкою `IWorkOrderRepository` до `SqliteWorkOrderRepository` і методом `@Provides` для `Connection` у `src/main/java/ua/autoservice/AutoServiceModule.java`.
 - [ ] T015 Додати приватне final-поле `IWorkOrderRepository repository`, позначений `@Inject` конструктор і метод `save()` до `WorkOrder` у `src/main/java/ua/autoservice/WorkOrder.java`.
-- [ ] T016 Забезпечити створення всіх демонстраційних `WorkOrder` лише через `Injector.getInstance(WorkOrder.class)` у `src/main/java/ua/autoservice/Main.java`, без прямого виклику конструктора.
+- [ ] T016 Забезпечити створення всіх демонстраційних `WorkOrder`, включно зі створеннями через `Receptionist`, через `Injector.getInstance(WorkOrder.class)`, без singleton scope і без прямого виклику конструктора. Зберегти перевірку підтвердження запису і відповідності часовому слоту.
 - [ ] T017 Налаштувати схему SQLite для таблиць `work_orders` і `repair_tasks`, foreign key і стабільні primary/unique ключі в `src/main/java/ua/autoservice/SqliteWorkOrderRepository.java`.
 - [ ] T018 Налаштувати автоматичне виявлення JUnit у Maven Surefire так, щоб усі адаптовані перевірки ПР2 і перевірки задачі 003 фактично виконувалися командою `mvn test`.
 
@@ -122,20 +122,20 @@
 
 ### Тести для User Story 4
 
-- [ ] T048 [P] [US4] Налаштувати автоматичне виконання всіх 719 попередніх перевірок ПР2 під час Maven Surefire у `pom.xml` та `src/test/java/ua/autoservice/`.
+- [ ] T048 [P] [US4] Адаптувати оригінальний baseline ПР2 з коміту `936fe00` і зберегти фактичне виконання всіх 719 перевірок ПР2 у Maven Surefire: потрібні всі перевірки матриці 13×13, Receptionist, постачання, грошові межі та скасування/призупинення/відновлення, а не лише виведення числа 719.
 - [ ] T049 [P] [US4] Додати додаткові перевірки ПР3 для Maven, Guice, репозиторію, atomicity, ідемпотентності, відновлення `RepairTask` і узгодження HTML/SQLite у `src/test/java/ua/autoservice/`.
 - [ ] T050 [P] [US4] Додати перевірку відсутності двійкових плаваючих типів у грошових розрахунках і точного представлення сум в SQLite у `src/test/java/ua/autoservice/`.
 - [ ] T051 [P] [US4] Додати перевірку фактичного Maven виявлення тестів і відмовного Maven-результату при невдалих перевірках у `pom.xml` і `src/test/java/ua/autoservice/`.
 
 ### Реалізація для User Story 4
 
-- [ ] T052 [US4] Оновити `README.md` описом Maven-проєкту, вимогами Java 21/Maven, командами package/test/exec і шляхами `target/autoservice.db`, `target/autoservice.html`.
+- [ ] T052 [US4] Під час реалізації оновити застарілий відносно задачі 003 `README.md` описом Maven-проєкту, вимогами Java 21/Maven, командами package/test/exec і шляхами `target/autoservice.db`, `target/autoservice.html`.
 - [ ] T053 [P] [US4] Оновити `docs/class.mmd`: додати `RepairTask`, `IWorkOrderRepository`, `SqliteWorkOrderRepository`, `AutoServiceModule`, базовий модуль Guice, `Connection` і всі зв’язки.
 - [ ] T054 [P] [US4] Оновити `docs/sequence.mmd`: показати Injector, Constructor Injection, `WorkOrder.save()`, atomic transaction, читання і формування HTML.
 - [ ] T055 [P] [US4] Оновити `docs/state.mmd`: зберегти всі 13 станів ПР2 і додати зрозуміле розмежування між state-логікою і SQL-збереженням.
 - [ ] T056 [P] [US4] Оновити `docs/usecase.puml`: додати сценарії збереження, повторного читання і перевірки узгодженості HTML/SQLite.
 - [ ] T057 [P] [US4] Оновити `docs/crc.xlsx` або пов’язаний текстовий CRC-артефакт фактичними обов’язками й колабораціями `WorkOrder`, `RepairTask`, репозиторію, модуля й `Main`.
-- [ ] T058 [US4] Оновити `.gitignore` записами для `target/` та локальних артефактів Maven, не ігноруючи `README.md` і не видаляючи інші належні записи.
+- [ ] T058 [US4] Оновити `.gitignore` записом `target/` для локальних артефактів Maven. Не ігнорувати `README.md`; налаштувати `exec.mainClass=ua.autoservice.Main` у `pom.xml`, не в `.gitignore`.
 
 **Контрольна точка**: Maven lifecycle успішний, усі перевірки виконані, а документація відображає фактичну архітектуру задачі 003.
 
