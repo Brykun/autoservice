@@ -15,8 +15,6 @@ public class AutoServiceModule extends AbstractModule {
 
     @Provides
     Connection provideConnection() throws SQLException {
-        Connection connection = DriverManager.getConnection("jdbc:sqlite:target/autoservice.db");
-        connection.createStatement().execute("PRAGMA foreign_keys = ON");
-        return connection;
+        return DriverManager.getConnection("jdbc:sqlite:target/autoservice.db");
     }
 }

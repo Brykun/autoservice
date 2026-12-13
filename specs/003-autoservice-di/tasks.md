@@ -235,3 +235,14 @@ Task: "T034 Записати локальний HTML у target/autoservice.html"
 - Усі tasks мають checkbox, послідовний Task ID і точний релевантний шлях.
 - [P] позначає лише різні файли або незалежні перевірки; foundational залежності не позначені [P].
 - Зберігати поточну гілку `di`, не змінювати код задачами цього документування/планування до окремої реалізаційної фази і не створювати автоматичних комітів.
+
+## Phase 7: Convergence
+
+- [X] T069 [CRITICAL] Усунути порушення межі SQL/JDBC у `src/main/java/ua/autoservice/AutoServiceModule.java`: прибрати виконання `PRAGMA foreign_keys = ON` поза репозиторієм або доручити увімкнення foreign keys виключно `SqliteWorkOrderRepository`, зберігши `@Provides Connection` і точний JDBC URL per Constitution IX та FR-005 (contradicts)
+- [X] T070 Оновити `docs/class.mmd`, щоб він показував фактичні `WorkOrder`, `RepairTask`, `IWorkOrderRepository`, `SqliteWorkOrderRepository`, `AutoServiceModule`, Guice base module, `Connection`, композиції та колаборації; усунути застаріле позначення `Task` per FR-018 і SC-007 (partial)
+- [X] T071 Оновити `docs/sequence.mmd`, щоб окремо показувати Injector, створення `WorkOrder`, `@Provides Connection`, Constructor Injection репозиторію, атомарний save/rollback і читання даних через репозиторій per FR-019 (partial)
+- [X] T072 Оновити фактичний двійковий CRC-артефакт `docs/crc.xlsx`: відобразити поточні обов’язки й колаборації `WorkOrder`, `RepairTask`, репозиторію, модуля, `Main` і `HtmlReportWriter`; синхронізувати його з оновленим текстовим `docs/crc.md` per FR-017 і FR-020 (partial)
+
+## Phase 8: Convergence
+
+- [X] T073 Доповнити `docs/crc.md` картками для всіх 17 фактичних класів ПР3, синхронізованими з `docs/crc.xlsx`: обов’язки ліворуч, співвиконавці праворуч і назва класу вгорі кожної картки per FR-017, FR-020 (partial)

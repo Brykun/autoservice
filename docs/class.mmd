@@ -1,4 +1,44 @@
 classDiagram
+    class AbstractModule {
+        <<Guice>>
+        #configure()* void
+    }
+
+    class Injector {
+        <<Guice>>
+        +getInstance(type : Class~T~) T
+    }
+
+    class Connection {
+        <<java.sql>>
+    }
+
+    class IWorkOrderRepository {
+        <<interface>>
+        +save(workOrder : WorkOrder) void
+        +findById(orderId : String) Optional~WorkOrder~
+        +findAll() List~WorkOrder~
+    }
+
+    class SqliteWorkOrderRepository {
+        -final Connection connection
+        -boolean failNextRepairTaskInsert
+        +@Inject SqliteWorkOrderRepository(connection : Connection)
+        -createSchema() void
+        +save(workOrder : WorkOrder) void
+        +findById(orderId : String) Optional~WorkOrder~
+        +findAll() List~WorkOrder~
+        -upsertRepairTasks(workOrder : WorkOrder) void
+        -upsertSpareParts(workOrder : WorkOrder) void
+        -loadRepairTasks(order : WorkOrder) void
+        -loadSpareParts(order : WorkOrder) void
+    }
+
+    class AutoServiceModule {
+        +configure() void
+        +@Provides provideConnection() Connection
+    }
+
     class Person {
         <<abstract>>
         #final String fullName
@@ -20,8 +60,8 @@ classDiagram
         +getOwnerId() String
         +getCar() Car
         +setCar(car : Car) void
-        +approveTask(order : WorkOrder, task : Task) boolean
-        +rejectTask(order : WorkOrder, task : Task) boolean
+        +approveTask(order : WorkOrder, task : RepairTask) boolean
+        +rejectTask(order : WorkOrder, task : RepairTask) boolean
         +getRole() String
         +processOrder(order : WorkOrder) void
     }
@@ -80,7 +120,7 @@ classDiagram
     }
 
     class WorkOrder {
-        -final String orderId
+        -String orderId
         -WorkOrderStatus status
         -final IWorkOrderRepository repository
         -final List~RepairTask~ tasks
@@ -88,18 +128,22 @@ classDiagram
         -final Estimate estimate
         -boolean additionalTaskProposed
         +@Inject WorkOrder(repository : IWorkOrderRepository)
+        +setOrderId(orderId : String) void
         +save() void
         +getOrderId() String
         +getStatus() WorkOrderStatus
         +getTasks() List~RepairTask~
         +getSpareParts() List~SparePart~
         +getEstimate() Estimate
+        +restoreStatus(status : WorkOrderStatus) void
+        +restoreRepairTask(task : RepairTask) void
+        +restoreSparePart(part : SparePart) void
         +addTask(task : RepairTask) boolean
         +addAdditionalTask(task : RepairTask) boolean
         +addSparePart(part : SparePart) boolean
         +canAddTask() boolean
         +canAddSparePart() boolean
-        +proposeAdditionalTask(task : Task) boolean
+        +proposeAdditionalTask(task : RepairTask) boolean
         +recalculateEstimate() void
         +tryTransition(target : WorkOrderStatus, action : String) boolean
         +allApprovedTasksCompleted() boolean
@@ -143,6 +187,7 @@ classDiagram
         +getPrice() BigDecimal
         +isAdditional() boolean
         +getApprovalStatus() ApprovalStatus
+        +setApprovalStatus(status : ApprovalStatus) void
         +approve() boolean
         +reject() boolean
         +expireDeadline() boolean
@@ -166,10 +211,17 @@ classDiagram
         -BigDecimal total
         +Estimate(estimateId : String)
         +static normalizeMoney(value : BigDecimal) BigDecimal
-        +calculateTotal(tasks : List~Task~, parts : List~SparePart~) BigDecimal
+        +calculateTotal(tasks : List~RepairTask~, parts : List~SparePart~) BigDecimal
         +calculateTotal() BigDecimal
         +getTotal() BigDecimal
         +getEstimateId() String
+    }
+
+    class HtmlReportWriter {
+        -final IWorkOrderRepository repository
+        +HtmlReportWriter(repository : IWorkOrderRepository)
+        +write(path : Path) void
+        -escape(value : String) String
     }
 
     class PartsSupplyService {
@@ -194,18 +246,32 @@ classDiagram
     Appointment "1" --> "1" CarOwner : owner
     Appointment "1" --> "1" Car : car
     Receptionist "1" --> "0..*" Appointment : підтверджує
+    Receptionist ..> Injector : створює через
     Receptionist ..> WorkOrder : створює
     Receptionist ..> Car : приймає
     WorkOrder "1" *-- "0..*" RepairTask : містить
     WorkOrder "1" *-- "0..*" SparePart : облік запчастин
     WorkOrder "1" *-- "1" Estimate : має кошторис
     WorkOrder --> WorkOrderStatus : status
-    Estimate ..> Task : враховує базові й погоджені
+    WorkOrder --> IWorkOrderRepository : Constructor Injection
+    IWorkOrderRepository <|.. SqliteWorkOrderRepository : реалізує
+    SqliteWorkOrderRepository --> Connection : використовує
+    AutoServiceModule --|> AbstractModule : extends
+    AutoServiceModule ..> IWorkOrderRepository : прив’язує
+    AutoServiceModule ..> SqliteWorkOrderRepository : прив’язує реалізацію
+    AutoServiceModule ..> Connection : @Provides
+    Estimate ..> RepairTask : враховує базові й погоджені
     Estimate ..> SparePart : враховує
     Mechanic o-- PartsSupplyService : впроваджує
     Mechanic ..> SparePart : реєструє
-    Mechanic ..> Task : позначає виконаними
-    CarOwner ..> Task : погоджує або відхиляє
+    Mechanic ..> RepairTask : позначає виконаними
+    CarOwner ..> RepairTask : погоджує або відхиляє
+    HtmlReportWriter --> IWorkOrderRepository : findAll()
+    HtmlReportWriter ..> WorkOrder : формує HTML
+    Main ..> Injector : створює контейнер
+    Main ..> AutoServiceModule : передає модуль
+    Main ..> IWorkOrderRepository : отримує репозиторій
+    Main ..> HtmlReportWriter : створює звіт
     Main ..> Receptionist : запускає сценарії
     Main ..> CarOwner : створює дані
     Main ..> WorkOrder : демонструє життєвий цикл

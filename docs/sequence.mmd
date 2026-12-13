@@ -10,17 +10,41 @@ sequenceDiagram
     participant Supply as PartsSupplyService
     participant WorkOrder as WorkOrder
     participant Estimate as Estimate
+    participant Connection as java.sql.Connection
 
-    Main->>Guice: createInjector(AutoServiceModule)
-    Main->>Guice: injector.getInstance(WorkOrder)
-    Guice->>Repository: Constructor Injection
-    Repository->>SQLite: bind(IWorkOrderRepository, SqliteWorkOrderRepository)
-    Main->>WorkOrder: save()
-    WorkOrder->>Repository: save(this)
-    Repository->>SQLite: atomic transaction
-    SQLite->>SQLite: upsert work_orders
-    SQLite->>SQLite: upsert repair_tasks
-    SQLite->>SQLite: commit / rollback
+    rect rgb(240,248,255)
+        note over Main,SQLite: Фрагмент створення об’єктів через Injector
+        Main->>Guice: createInjector(AutoServiceModule)
+        Guice->>Guice: bind(IWorkOrderRepository, SqliteWorkOrderRepository)
+        Guice->>Guice: @Provides Connection
+        Guice->>Connection: DriverManager.getConnection(jdbc:sqlite:target/autoservice.db)
+        Connection-->>Guice: Connection
+        Guice->>SQLite: створити репозиторій із Connection
+        Main->>Guice: injector.getInstance(WorkOrder)
+        Guice->>WorkOrder: викликати @Inject-конструктор
+        Guice->>Repository: передати IWorkOrderRepository через Constructor Injection
+        Repository-->>Guice: репозиторій готовий
+        Guice-->>Main: WorkOrder без singleton scope
+    end
+
+    rect rgb(255,248,240)
+        note over WorkOrder,SQLite: Атомарне збереження
+        Main->>WorkOrder: save()
+        WorkOrder->>Repository: save(this)
+        Repository->>SQLite: setAutoCommit(false)
+        SQLite->>SQLite: PRAGMA foreign_keys = ON
+        SQLite->>SQLite: upsert work_orders
+        SQLite->>SQLite: upsert repair_tasks
+        SQLite->>SQLite: upsert spare_parts
+        alt Повний успіх
+            SQLite-->>Repository: commit
+        else Помилка SQL
+            SQLite-->>Repository: rollback
+            Repository-->>WorkOrder: IllegalStateException
+        end
+        Repository-->>WorkOrder: результат save
+        WorkOrder-->>Main: підтверджене збереження
+    end
 
     Owner->>Receptionist: requestDiagnostic(Owner, Car, reason, desiredTime)
     alt Дані повні й слот вільний
