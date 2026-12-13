@@ -43,6 +43,8 @@
 
 **Результат воріт**: PASS. Документований дизайн не додає інфраструктури чи пакетних рівнів.
 
+**Примітка до принципу VII**: Формулювання принципу поширюється на UML-діаграми в текстових форматах; методичні CRC-картки зберігаються окремо у вимаганому форматі `docs/crc.xlsx`. Конституція не змінювалася.
+
 ## Project Structure
 
 ### Документація задачі
@@ -52,6 +54,9 @@ specs/002-autoservice-prototype/
 ├── plan.md
 ├── research.md
 ├── data-model.md
+├── analysis.md
+├── checklists/
+│   └── requirements.md
 ├── quickstart.md
 └── contracts/
     └── console-contract.md
