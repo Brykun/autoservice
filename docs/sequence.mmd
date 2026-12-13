@@ -7,45 +7,46 @@ sequenceDiagram
     participant SparePart as SparePart
     participant WorkOrder as WorkOrder
 
-    Note over CarOwner,Receptionist: Власник подає повні дані й бажаний час запису
-    alt Час доступний
-        Note over Receptionist: Запис підтверджено
-    else Дані неповні або час зайнятий
-        Note over Receptionist: Запропоновано виправити дані або інший час
-    else Власник скасовує запис
-        Note over CarOwner,Receptionist: Запис переходить до стану CANCELLED
-    end
-
-    alt Запис підтверджено
+    CarOwner->>Receptionist: requestDiagnostic(owner : CarOwner, car : Car, reason : String, desiredTime : String)
+    alt Дані повні й час доступний
+        Receptionist->>Receptionist: confirmAppointment(owner : CarOwner, car : Car, desiredTime : String)
+        Receptionist-->>Receptionist: confirmed : true
+        Receptionist-->>CarOwner: confirmed : true
         Receptionist->>Receptionist: createWorkOrder()
-        Receptionist->>Estimate: calculateTotal()
-        Estimate-->>WorkOrder: Пов'язати узгоджений Estimate
+        Receptionist-->>Receptionist: order : WorkOrder
         WorkOrder->>WorkOrder: addTask(task : Task)
-        WorkOrder->>WorkOrder: addTask(task : Task, approved : boolean)
-    end
+        WorkOrder->>Estimate: calculateTotal()
+        Estimate-->>WorkOrder: total : Decimal
 
     Mechanic->>Mechanic: processOrder(order : WorkOrder)
-    Mechanic->>Task: approve()
     Mechanic->>SparePart: getPartPrice()
-    SparePart-->>Estimate: Передати вартість запчастини
-    Estimate-->>WorkOrder: Оновити кошторис
+    SparePart-->>Mechanic: price : Decimal
+    Mechanic->>WorkOrder: addSparePart(part : SparePart)
+    WorkOrder->>Estimate: calculateTotal()
+    Estimate-->>WorkOrder: total : Decimal
 
+    Mechanic->>WorkOrder: addTask(task : Task, approved : false)
     Note over Mechanic,CarOwner: Механік пропонує додаткову роботу з описом і ціною
     alt Власник погоджує
         CarOwner->>Task: approve()
-        Task->>Estimate: calculateTotal()
-        Estimate-->>Mechanic: Затверджений обсяг
+        Mechanic->>Estimate: calculateTotal()
+        Estimate-->>Mechanic: total : Decimal
     else Власник відхиляє
         CarOwner->>Task: reject()
-        Task-->>Estimate: Виключити роботу з кошторису
+        Mechanic->>Estimate: calculateTotal()
+        Estimate-->>Mechanic: total : Decimal
     else Рішення не отримано до дедлайну
-        Task-->>Estimate: Не включати непогоджену роботу
+        Mechanic->>Estimate: calculateTotal()
+        Estimate-->>Mechanic: total : Decimal
     end
 
     Mechanic->>WorkOrder: completeAllApproved()
     alt Усі затверджені роботи завершено
-        WorkOrder-->>Mechanic: COMPLETED
+        WorkOrder-->>Mechanic: status : String
     else Скасування в ранньому стані
         Mechanic->>WorkOrder: cancel()
-        WorkOrder-->>Mechanic: CANCELLED
+        WorkOrder-->>Mechanic: status : String
+    end
+    else Дані неповні або час зайнятий
+        Receptionist-->>CarOwner: confirmed : false
     end

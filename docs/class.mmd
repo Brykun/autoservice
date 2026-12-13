@@ -24,6 +24,8 @@ classDiagram
         +String employeeId
         +Receptionist(fullName, employeeId)
         +getRole() String
+        +requestDiagnostic(owner : CarOwner, car : Car, reason : String, desiredTime : String) boolean
+        +confirmAppointment(owner : CarOwner, car : Car, desiredTime : String) boolean
         +processOrder(order : WorkOrder)
         +createWorkOrder() WorkOrder
     }
@@ -47,8 +49,9 @@ classDiagram
         +WorkOrder(orderId)
         +addTask(task : Task)
         +addTask(task : Task, approved : boolean)
-        +completeAllApproved()
-        +cancel() 
+        +addSparePart(part : SparePart)
+        +completeAllApproved() String
+        +cancel() String
     }
 
     class Task {
@@ -83,10 +86,14 @@ classDiagram
     IOrderProcessor <|.. Mechanic
     CarOwner "1" o-- "0..*" Car : володіє
     Receptionist ..> WorkOrder : createWorkOrder()
+    Receptionist ..> CarOwner : підтверджує запис
+    Receptionist ..> Car : requestDiagnostic()
+    CarOwner ..> Receptionist : подає запис
     WorkOrder "1" *-- "0..*" Task : містить
     WorkOrder "1" *-- "0..*" SparePart : облік запчастин
     WorkOrder "1" *-- "1" Estimate : має кошторис
     Estimate "1" o-- "0..*" Task : включає базові й затверджені
+    Estimate ..> SparePart : враховує ціну
     Mechanic ..> Task : виконує
     Mechanic ..> SparePart : реєструє
     CarOwner ..> Task : погоджує

@@ -6,6 +6,7 @@ stateDiagram-v2
     APPOINTMENT_REQUESTED --> APPOINTMENT_CANCELLED : власник скасовує запис
 
     APPOINTMENT_CONFIRMED --> DIAGNOSTICS : приймальник приймає автомобіль
+    APPOINTMENT_CONFIRMED --> APPOINTMENT_CANCELLED : власник скасовує запис
     DIAGNOSTICS --> ESTIMATE_PREPARED : створено замовлення-наряд і кошторис
 
     ESTIMATE_PREPARED --> APPROVAL_PENDING : запропоновано додаткову роботу
@@ -27,5 +28,6 @@ stateDiagram-v2
     DIAGNOSTICS --> CANCELLED : скасування замовлення в ранньому стані
     ESTIMATE_PREPARED --> CANCELLED : скасування замовлення в ранньому стані
 
+    APPOINTMENT_CANCELLED --> [*]
     COMPLETED --> [*]
     CANCELLED --> [*]
