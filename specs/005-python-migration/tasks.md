@@ -18,14 +18,14 @@
 
 **Purpose**: Створити базове Python-середовище та перевірити вихідний Java-еталон.
 
-- [ ] T001 Створити структуру пакетів `app/`, `app/model/`, `app/controller/`, `app/view/`, `app/infrastructure/`, `app/static/`, `tests/`, `tests/unit/`, `tests/model/`, `tests/repository/`, `tests/contract/` і `data/`.
-- [ ] T002 Створити `pyproject.toml` з Python 3.11+, uv-конфігурацією, FastAPI та pytest як дозволеними залежностями.
-- [ ] T003 Створити `uv.lock` через `uv sync` і зафіксувати відтворюване середовище проєкту.
-- [ ] T004 Додати порожні `__init__.py` у пакети `app/model/`, `app/controller/`, `app/view/` і `app/infrastructure/`.
-- [ ] T005 Перевірити поточну гілку `individual`, що `legacy-java/src/` і `legacy-java/pom.xml` містять незмінні копії Java-еталону ПР2-ПР4 і що зміни належать задачі 005.
-- [ ] T006 Перевірити контрольні хеші або зміни Git для `legacy-java/src/` і `legacy-java/pom.xml`, не змінюючи вихідні файли.
-- [ ] T007 Перенести у `app/static/index.html`, `app/static/script.js` і `app/static/style.css` статичний вміст Java-копії байт-на-байт і перевірити SHA-256 порівняно з `legacy-java/src/main/resources/public/` без предметної логіки в JavaScript.
-- [ ] T008 Створити спільну pytest-фікстуру тимчасових SQLite-баз у `tests/conftest.py`, яка забороняє читання або зміну `data/autoservice.db`.
+- [X] T001 Створити структуру пакетів `app/`, `app/model/`, `app/controller/`, `app/view/`, `app/infrastructure/`, `app/static/`, `tests/`, `tests/unit/`, `tests/model/`, `tests/repository/`, `tests/contract/` і `data/`.
+- [X] T002 Створити `pyproject.toml` з Python 3.11+, uv-конфігурацією, FastAPI та pytest як дозволеними залежностями.
+- [X] T003 Створити `uv.lock` через `uv sync` і зафіксувати відтворюване середовище проєкту.
+- [X] T004 Додати порожні `__init__.py` у пакети `app/model/`, `app/controller/`, `app/view/` і `app/infrastructure/`.
+- [X] T005 Перевірити поточну гілку `individual`, що `legacy-java/src/` і `legacy-java/pom.xml` містять незмінні копії Java-еталону ПР2-ПР4 і що зміни належать задачі 005.
+- [X] T006 Перевірити контрольні хеші або зміни Git для `legacy-java/src/` і `legacy-java/pom.xml`, не змінюючи вихідні файли.
+- [X] T007 Перенести у `app/static/index.html`, `app/static/script.js` і `app/static/style.css` статичний вміст Java-копії байт-на-байт і перевірити SHA-256 порівняно з `legacy-java/src/main/resources/public/` без предметної логіки в JavaScript.
+- [X] T008 Створити спільну pytest-фікстуру тимчасових SQLite-баз у `tests/conftest.py`, яка забороняє читання або зміну `data/autoservice.db`.
 
 **Checkpoint**: Структура проєкту готова, Java-еталон заархівований, Python-залежності визначені.
 
@@ -35,16 +35,16 @@
 
 **⚠️ CRITICAL**: Жодна фаза користувацької історії не починається до завершення цієї фази.
 
-- [ ] T009 Створити enum `ApprovalStatus` із PENDING, APPROVED, REJECTED, DEADLINE_EXPIRED у `app/model/repair_task.py`.
-- [ ] T010 Створити модель `RepairTask` із стабільним `task_id`, точним `Decimal`, `additional`, `approval_status` і `completed` у `app/model/repair_task.py`.
-- [ ] T011 Створити повний enum `WorkOrderStatus` із рівно 13 станів у `app/model/work_order_status.py`.
-- [ ] T012 Створити предметний тип `OperationResult` і статуси SUCCESS_CREATED, SUCCESS, INVALID, NOT_FOUND, CONFLICT у `app/model/operation_result.py`.
-- [ ] T013 Створити протокол `WorkOrderRepository` із `find_by_id`, `find_all` і `save` у `app/model/work_order_repository.py`.
-- [ ] T014 Створити базову модель `WorkOrder` з `WO-DEMO`, `ESTIMATE_PREPARED`, порожньою колекцією й репозиторієм через конструктор у `app/model/work_order.py`.
-- [ ] T015 Реалізувати в `app/model/work_order.py` повну матрицю переходів і предметні відмови 13 станів без HTTP-кодів і SQL.
-- [ ] T016 Реалізувати в `app/model/work_order.py` атомарні CRUD-операції, перевірку ключа, редагування лише опису і ціни та заборону завершених робіт.
-- [ ] T017 Реалізувати перевірку сумісності еталонних таблиць і колонок для `work_orders`, `repair_tasks`, `spare_parts` у `app/infrastructure/sqlite_work_order_repository.py`.
-- [ ] T018 Створити протоколи `WebServer` та транспортно-незалежний contract для FastAPI-адаптера у `app/infrastructure/web_server.py`.
+- [X] T009 Створити enum `ApprovalStatus` із PENDING, APPROVED, REJECTED, DEADLINE_EXPIRED у `app/model/repair_task.py`.
+- [X] T010 Створити модель `RepairTask` із стабільним `task_id`, точним `Decimal`, `additional`, `approval_status` і `completed` у `app/model/repair_task.py`.
+- [X] T011 Створити повний enum `WorkOrderStatus` із рівно 13 станів у `app/model/work_order_status.py`.
+- [X] T012 Створити предметний тип `OperationResult` і статуси SUCCESS_CREATED, SUCCESS, INVALID, NOT_FOUND, CONFLICT у `app/model/operation_result.py`.
+- [X] T013 Створити протокол `WorkOrderRepository` із `find_by_id`, `find_all` і `save` у `app/model/work_order_repository.py`.
+- [X] T014 Створити базову модель `WorkOrder` з `WO-DEMO`, `ESTIMATE_PREPARED`, порожньою колекцією й репозиторієм через конструктор у `app/model/work_order.py`.
+- [X] T015 Реалізувати в `app/model/work_order.py` повну матрицю переходів і предметні відмови 13 станів без HTTP-кодів і SQL.
+- [X] T016 Реалізувати в `app/model/work_order.py` атомарні CRUD-операції, перевірку ключа, редагування лише опису і ціни та заборону завершених робіт.
+- [X] T017 Реалізувати перевірку сумісності еталонних таблиць і колонок для `work_orders`, `repair_tasks`, `spare_parts` у `app/infrastructure/sqlite_work_order_repository.py`.
+- [X] T018 Створити протоколи `WebServer` та транспортно-незалежний contract для FastAPI-адаптера у `app/infrastructure/web_server.py`.
 
 **Checkpoint**: Блокуюча предметна модель, протоколи DIP і правила сумісності схеми готові.
 
@@ -56,15 +56,15 @@
 
 ### Tests for User Story 1
 
-- [ ] T019 [P] [US1] Додати перевірку незмінності контрольних файлів Java-еталону в `tests/unit/test_legacy_java_archive.py`.
-- [ ] T020 [P] [US1] Додати перевірку повноти і посилань таблиці відповідності у `tests/unit/test_behavior_mapping.py`.
+- [X] T019 [P] [US1] Додати перевірку незмінності контрольних файлів Java-еталону в `tests/unit/test_legacy_java_archive.py`.
+- [X] T020 [P] [US1] Додати перевірку повноти і посилань таблиці відповідності у `tests/unit/test_behavior_mapping.py`.
 
 ### Implementation for User Story 1
 
-- [ ] T021 [US1] Узгодити шляхи і назви еталонних Java-класів у `specs/005-python-migration/behavior-mapping.md`.
-- [ ] T022 [US1] Оновити `specs/005-python-migration/behavior-mapping.md` способами перевірки Python для кожного PР2-PР4-сценарію.
-- [ ] T023 [US1] Зафіксувати в `specs/005-python-migration/behavior-mapping.md`, що внутрішня структура Java не копіюється механічно.
-- [ ] T024 [US1] Перевірити незмінність специфікацій 001-004 і повний файл промпту `specs/005-python-migration/specify-prompt.md`.
+- [X] T021 [US1] Узгодити шляхи і назви еталонних Java-класів у `specs/005-python-migration/behavior-mapping.md`.
+- [X] T022 [US1] Оновити `specs/005-python-migration/behavior-mapping.md` способами перевірки Python для кожного PР2-PР4-сценарію.
+- [X] T023 [US1] Зафіксувати в `specs/005-python-migration/behavior-mapping.md`, що внутрішня структура Java не копіюється механічно.
+- [X] T024 [US1] Перевірити незмінність специфікацій 001-004 і повний файл промпту `specs/005-python-migration/specify-prompt.md`.
 
 **Checkpoint**: User Story 1 перевірена як незалежний інваріант перенесення.
 
@@ -76,21 +76,21 @@
 
 ### Tests for User Story 2
 
-- [ ] T025 [P] [US2] Створити unit-тести `RepairTask`, `SparePart`, `Estimate`, Decimal scale 2, HALF_UP і генерації стабільного `task_id` у `tests/unit/test_repair_task.py` та `tests/unit/test_spare_part_estimate.py`.
-- [ ] T026 [P] [US2] Створити параметризовану 13×13 pytest-матрицю дозволених і заборонених переходів у `tests/unit/test_state_transitions.py`.
-- [ ] T027 [P] [US2] Створити тест підставного репозиторію і DIP-впровадження без реального SQLite у `tests/model/test_work_order_operations.py`.
-- [ ] T028 [P] [US2] Створити тести створення, редагування, видалення, невідомого `taskId` та завершеної роботи у `tests/model/test_work_order_operations.py`.
-- [ ] T029 [P] [US2] Створити тест відсутності часткових змін моделі після предметної відмови, точності кошторису, публічних правил `SparePart` і завершених робіт у `tests/model/test_work_order_operations.py`.
+- [X] T025 [P] [US2] Створити unit-тести `RepairTask`, `SparePart`, `Estimate`, Decimal scale 2, HALF_UP і генерації стабільного `task_id` у `tests/unit/test_repair_task.py` та `tests/unit/test_spare_part_estimate.py`.
+- [X] T026 [P] [US2] Створити параметризовану 13×13 pytest-матрицю дозволених і заборонених переходів у `tests/unit/test_state_transitions.py`.
+- [X] T027 [P] [US2] Створити тест підставного репозиторію і DIP-впровадження без реального SQLite у `tests/model/test_work_order_operations.py`.
+- [X] T028 [P] [US2] Створити тести створення, редагування, видалення, невідомого `taskId` та завершеної роботи у `tests/model/test_work_order_operations.py`.
+- [X] T029 [P] [US2] Створити тест відсутності часткових змін моделі після предметної відмови, точності кошторису, публічних правил `SparePart` і завершених робіт у `tests/model/test_work_order_operations.py`.
 
 ### Implementation for User Story 2
 
-- [ ] T030 [US2] Реалізувати нормалізацію опису, точного `Decimal` і нових `RT-*` ідентифікаторів у `app/model/repair_task.py`.
-- [ ] T031 [US2] Реалізувати повні предметні переходи з Java-матриці та предметну композицію `RepairTask`, `SparePart`, `Estimate` в `app/model/work_order_status.py`, `app/model/spare_part.py`, `app/model/estimate.py` і `app/model/work_order.py`.
-- [ ] T032 [US2] Реалізувати предметні методи list/create/update/delete в `app/model/work_order.py` із `OperationResult` без HTTP-кодів.
-- [ ] T033 [US2] Реалізувати предметний маршрут додаткової роботи `propose_additional_task` у `app/model/work_order.py`.
-- [ ] T034 [US2] Забезпечити редагування лише description і price та заборону редагування й видалення завершених робіт у `app/model/work_order.py`.
-- [ ] T035 [US2] Забезпечити, що репозиторій передається через конструктор і не існує прихованого реєстру або предметного Singleton у `app/model/work_order.py`.
-- [ ] T036 [US2] Реалізувати українські предметні повідомлення успіху й відмови в `app/model/work_order.py` і `app/model/operation_result.py`.
+- [X] T030 [US2] Реалізувати нормалізацію опису, точного `Decimal` і нових `RT-*` ідентифікаторів у `app/model/repair_task.py`.
+- [X] T031 [US2] Реалізувати повні предметні переходи з Java-матриці та предметну композицію `RepairTask`, `SparePart`, `Estimate` в `app/model/work_order_status.py`, `app/model/spare_part.py`, `app/model/estimate.py` і `app/model/work_order.py`.
+- [X] T032 [US2] Реалізувати предметні методи list/create/update/delete в `app/model/work_order.py` із `OperationResult` без HTTP-кодів.
+- [X] T033 [US2] Реалізувати предметний маршрут додаткової роботи `propose_additional_task` у `app/model/work_order.py`.
+- [X] T034 [US2] Забезпечити редагування лише description і price та заборону редагування й видалення завершених робіт у `app/model/work_order.py`.
+- [X] T035 [US2] Забезпечити, що репозиторій передається через конструктор і не існує прихованого реєстру або предметного Singleton у `app/model/work_order.py`.
+- [X] T036 [US2] Реалізувати українські предметні повідомлення успіху й відмови в `app/model/work_order.py` і `app/model/operation_result.py`.
 
 **Checkpoint**: Незалежна предметна поведінка ПР2-ПР4 повністю перевірена підставним сховищем.
 
@@ -102,23 +102,23 @@
 
 ### Tests for User Story 3
 
-- [ ] T037 [P] [US3] Створити HTTP-контрактні тест GET і порожньої БД у `tests/contract/test_http_contract.py`.
-- [ ] T038 [P] [US3] Створити HTTP-контрактний тест POST для успіху, 400 і 409 у `tests/contract/test_http_contract.py`.
-- [ ] T039 [P] [US3] Створити HTTP-контрактний тест PUT для 200, 400, 404 і 409 у `tests/contract/test_http_contract.py`.
-- [ ] T040 [P] [US3] Створити HTTP-контрактні тест DELETE для 200, 404 і 409 у `tests/contract/test_http_contract.py`.
-- [ ] T041 [P] [US3] Створити тести відмови невідомого `taskId`, українського повідомлення і відсутності змін у `tests/contract/test_http_contract.py`.
-- [ ] T042 [P] [US3] Створити ізольовані repository-тести схеми, CRUD, rollback, повної композиції `RepairTask`/`SparePart`/`Estimate` і перезапуску в `tests/repository/test_sqlite_repository.py`.
+- [X] T037 [P] [US3] Створити HTTP-контрактні тест GET і порожньої БД у `tests/contract/test_http_contract.py`.
+- [X] T038 [P] [US3] Створити HTTP-контрактний тест POST для успіху, 400 і 409 у `tests/contract/test_http_contract.py`.
+- [X] T039 [P] [US3] Створити HTTP-контрактний тест PUT для 200, 400, 404 і 409 у `tests/contract/test_http_contract.py`.
+- [X] T040 [P] [US3] Створити HTTP-контрактні тест DELETE для 200, 404 і 409 у `tests/contract/test_http_contract.py`.
+- [X] T041 [P] [US3] Створити тести відмови невідомого `taskId`, українського повідомлення і відсутності змін у `tests/contract/test_http_contract.py`.
+- [X] T042 [P] [US3] Створити ізольовані repository-тести схеми, CRUD, rollback, повної композиції `RepairTask`/`SparePart`/`Estimate` і перезапуску в `tests/repository/test_sqlite_repository.py`.
 
 ### Implementation for User Story 3
 
-- [ ] T043 [US3] Реалізувати тонкий `AutoServiceController` із створенням предметного запиту і передаванням до моделі у `app/controller/auto_service_controller.py`.
-- [ ] T044 [US3] Реалізувати незалежний від FastAPI `AutoServiceWebView`, який відображає `OperationResult` у 200/201/400/404/409 і JSON у `app/view/auto_service_web_view.py`.
-- [ ] T045 [US3] Реалізувати єдиний FastAPI-адаптер із маршрутами GET, POST, PUT і DELETE у `app/infrastructure/fastapi_web_server.py`.
-- [ ] T046 [US3] Реалізувати атомарний `SqliteWorkOrderRepository` з явним `sqlite3.Connection`, еталонною схемою й rollback у `app/infrastructure/sqlite_work_order_repository.py`.
-- [ ] T047 [US3] Реалізувати явний композиційний склад залежностей і запуск порту 8080 у `app/main.py`.
-- [ ] T048 [US3] Забезпечити в `app/infrastructure/fastapi_web_server.py` порожню базу без seed-записів і початкове замовлення `WO-DEMO`, `ESTIMATE_PREPARED`.
-- [ ] T049 [US3] Налаштувати статичну сторінку і маршрути FastAPI так, щоб предметні правила залишалися на сервері, а браузерний JS лише надсилав запити у `app/static/script.js`.
-- [ ] T050 [US3] Забезпечити точну нормалізацію ціни до scale 2 і рядкового формату після ROUND_HALF_UP у HTTP/модельному шарі.
+- [X] T043 [US3] Реалізувати тонкий `AutoServiceController` із створенням предметного запиту і передаванням до моделі у `app/controller/auto_service_controller.py`.
+- [X] T044 [US3] Реалізувати незалежний від FastAPI `AutoServiceWebView`, який відображає `OperationResult` у 200/201/400/404/409 і JSON у `app/view/auto_service_web_view.py`.
+- [X] T045 [US3] Реалізувати єдиний FastAPI-адаптер із маршрутами GET, POST, PUT і DELETE у `app/infrastructure/fastapi_web_server.py`.
+- [X] T046 [US3] Реалізувати атомарний `SqliteWorkOrderRepository` з явним `sqlite3.Connection`, еталонною схемою й rollback у `app/infrastructure/sqlite_work_order_repository.py`.
+- [X] T047 [US3] Реалізувати явний композиційний склад залежностей і запуск порту 8080 у `app/main.py`.
+- [X] T048 [US3] Забезпечити в `app/infrastructure/fastapi_web_server.py` порожню базу без seed-записів і початкове замовлення `WO-DEMO`, `ESTIMATE_PREPARED`.
+- [X] T049 [US3] Налаштувати статичну сторінку і маршрути FastAPI так, щоб предметні правила залишалися на сервері, а браузерний JS лише надсилав запити у `app/static/script.js`.
+- [X] T050 [US3] Забезпечити точну нормалізацію ціни до scale 2 і рядкового формату після ROUND_HALF_UP у HTTP/модельному шарі.
 
 **Checkpoint**: Усі чотири маршрути й репозиторій перевірені незалежно на тимчасових SQLite-базах.
 
@@ -130,17 +130,17 @@
 
 ### Tests for User Story 4
 
-- [ ] T051 [P] [US4] Додати архітектурні тестові перевірки відсутності HTTP/SQL у моделі, відсутності предметних правил у контролері/вигляді та фактичної структури тестів у `tests/unit/test_architecture.py`.
-- [ ] T052 [P] [US4] Додати тест з підставним репозиторієм для явного Constructor Injection у `tests/model/test_work_order_operations.py`.
-- [ ] T053 [P] [US4] Додати тест ізоляції: pytest не читає й не змінює `data/autoservice.db` у `tests/conftest.py`.
-- [ ] T054 [P] [US4] Додати end-to-end pytest-перевірку перезапуску HTTP-сервера, відновлення всіх атрибутів і 100 вимірювань типової CRUD-операції у `tests/contract/test_http_contract.py` та `tests/performance/test_crud_latency.py`.
+- [X] T051 [P] [US4] Додати архітектурні тестові перевірки відсутності HTTP/SQL у моделі, відсутності предметних правил у контролері/вигляді та фактичної структури тестів у `tests/unit/test_architecture.py`.
+- [X] T052 [P] [US4] Додати тест з підставним репозиторієм для явного Constructor Injection у `tests/model/test_work_order_operations.py`.
+- [X] T053 [P] [US4] Додати тест ізоляції: pytest не читає й не змінює `data/autoservice.db` у `tests/conftest.py`.
+- [X] T054 [P] [US4] Додати end-to-end pytest-перевірку перезапуску HTTP-сервера, відновлення всіх атрибутів і 100 вимірювань типової CRUD-операції у `tests/contract/test_http_contract.py` та `tests/performance/test_crud_latency.py`.
 
 ### Implementation for User Story 4
 
-- [ ] T055 [US4] Налаштувати повний pytest-набір у `pyproject.toml`, включно з unit, model, repository, contract і performance розділами та критерієм SC-008.
-- [ ] T056 [US4] Перевірити і усунути порушення MVC, DIP і SRP у пакетах `app/model/`, `app/controller/`, `app/view/` і `app/infrastructure/`.
-- [ ] T057 [US4] Створити smoke-команду запуску через uv і перевірити адресу `http://localhost:8080/` у `specs/005-python-migration/quickstart.md`.
-- [ ] T058 [US4] Додати перевірку несумісної SQLite-схеми як помилки запуску або явної відмови без автоматичної міграції в `app/infrastructure/sqlite_work_order_repository.py`.
+- [X] T055 [US4] Налаштувати повний pytest-набір у `pyproject.toml`, включно з unit, model, repository, contract і performance розділами та критерієм SC-008.
+- [X] T056 [US4] Перевірити і усунути порушення MVC, DIP і SRP у пакетах `app/model/`, `app/controller/`, `app/view/` і `app/infrastructure/`.
+- [X] T057 [US4] Створити smoke-команду запуску через uv і перевірити адресу `http://localhost:8080/` у `specs/005-python-migration/quickstart.md`.
+- [X] T058 [US4] Додати перевірку несумісної SQLite-схеми як помилки запуску або явної відмови без автоматичної міграції в `app/infrastructure/sqlite_work_order_repository.py`.
 
 **Checkpoint**: Архітектурні межі, DIP і повний pytest-набір ізольовані від робочої БД.
 
@@ -152,15 +152,15 @@
 
 ### Implementation for User Story 5
 
-- [ ] T059 [P] [US5] Оновити `README.md` інструкціями Python 3.11+, uv, pytest, FastAPI, портом 8080 і локальною SQLite-БД.
-- [ ] T060 [P] [US5] Оновити `docs/class.mmd` для Python-пакетів model, controller, view і infrastructure і протоколів DIP.
-- [ ] T061 [P] [US5] Оновити `docs/sequence.mmd` сценаріями читання і зміни від браузера через FastAPI, MVC-шари і SQLite.
-- [ ] T062 [P] [US5] Оновити `docs/state.mmd` рівно 13 Python-станами і всіма дозволеними предметними переходами.
-- [ ] T063 [P] [US5] Оновити `docs/crc.md` Python-класами, обов'язками й співвиконавцями відповідно до розподілу SRP/DIP.
-- [ ] T064 [P] [US5] Оновити `docs/component.puml` компонентами model, controller, view, infrastructure, FastAPI, SQLite та actor користувача.
-- [ ] T065 [US5] Перевірити узгодженість Python-імен і маршрутів у `README.md`, `docs/class.mmd`, `docs/sequence.mmd`, `docs/state.mmd`, `docs/crc.md` і `docs/component.puml`.
-- [ ] T066 [US5] Оновити `specs/005-python-migration/quickstart.md` фінальними uv-командами запуску, pytest і HTTP-перевірок.
-- [ ] T067 [US5] Перевірити, що `docs/crc.xlsx` і `docs/usecase.puml` залишилися без змін у Git diff.
+- [X] T059 [P] [US5] Оновити `README.md` інструкціями Python 3.11+, uv, pytest, FastAPI, портом 8080 і локальною SQLite-БД.
+- [X] T060 [P] [US5] Оновити `docs/class.mmd` для Python-пакетів model, controller, view і infrastructure і протоколів DIP.
+- [X] T061 [P] [US5] Оновити `docs/sequence.mmd` сценаріями читання і зміни від браузера через FastAPI, MVC-шари і SQLite.
+- [X] T062 [P] [US5] Оновити `docs/state.mmd` рівно 13 Python-станами і всіма дозволеними предметними переходами.
+- [X] T063 [P] [US5] Оновити `docs/crc.md` Python-класами, обов'язками й співвиконавцями відповідно до розподілу SRP/DIP.
+- [X] T064 [P] [US5] Оновити `docs/component.puml` компонентами model, controller, view, infrastructure, FastAPI, SQLite та actor користувача.
+- [X] T065 [US5] Перевірити узгодженість Python-імен і маршрутів у `README.md`, `docs/class.mmd`, `docs/sequence.mmd`, `docs/state.mmd`, `docs/crc.md` і `docs/component.puml`.
+- [X] T066 [US5] Оновити `specs/005-python-migration/quickstart.md` фінальними uv-командами запуску, pytest і HTTP-перевірок.
+- [X] T067 [US5] Перевірити, що `docs/crc.xlsx` і `docs/usecase.puml` залишилися без змін у Git diff.
 
 **Checkpoint**: Документація узгоджена з Python-реалізацією, а заборонені артефакти не змінені.
 
@@ -168,14 +168,14 @@
 
 **Purpose**: Провести фінальну перевірку вимог, технологічних меж і готовності перенесення.
 
-- [ ] T068 [P] Виконати `uv sync --locked` і переконатися, що застосунок запускається через uv на порту 8080.
-- [ ] T069 [P] Виконати повний `uv run pytest`, включно з `tests/performance/test_crud_latency.py`, і зафіксувати покриття предметної матриці, SparePart/Estimate, HTTP, SQLite, перезапуску та медіани SC-008.
-- [ ] T070 [P] Перевірити поточну гілку `individual`, Git diff усіх змін, SHA-256 статичних файлів проти Java-еталону та відсутність змін у `legacy-java/`, специфікаціях 001-004, `docs/crc.xlsx` і `docs/usecase.puml`.
-- [ ] T071 Перевірити у `specs/005-python-migration/checklists/requirements.md`, що обидва раніше невиконані пункти мають явне обґрунтування і узгоджену технологічну формулювання.
-- [ ] T072 Перевірити у `specs/005-python-migration/spec.md`, що всі FR і SC мають відповідне завдання та спосіб перевірки.
-- [ ] T073 Перевірити відсутність seed-записів у новій БД і початковий стан нового замовлення у `data/autoservice.db`.
-- [ ] T074 Перевірити повний контракт відповіді й чотирьох маршрутів проти `specs/005-python-migration/contracts/autoservice-api.md`.
-- [ ] T075 Перевірити, що повний цикл не змінює робочу SQLite-БД і що всі repository-тести використовують тимчасові бази.
+- [X] T068 [P] Виконати `uv sync --locked` і переконатися, що застосунок запускається через uv на порту 8080.
+- [X] T069 [P] Виконати повний `uv run pytest`, включно з `tests/performance/test_crud_latency.py`, і зафіксувати покриття предметної матриці, SparePart/Estimate, HTTP, SQLite, перезапуску та медіани SC-008.
+- [X] T070 [P] Перевірити поточну гілку `individual`, Git diff усіх змін, SHA-256 статичних файлів проти Java-еталону та відсутність змін у `legacy-java/`, специфікаціях 001-004, `docs/crc.xlsx` і `docs/usecase.puml`.
+- [X] T071 Перевірити у `specs/005-python-migration/checklists/requirements.md`, що обидва раніше невиконані пункти мають явне обґрунтування і узгоджену технологічну формулювання.
+- [X] T072 Перевірити у `specs/005-python-migration/spec.md`, що всі FR і SC мають відповідне завдання та спосіб перевірки.
+- [X] T073 Перевірити відсутність seed-записів у новій БД і початковий стан нового замовлення у `data/autoservice.db`.
+- [X] T074 Перевірити повний контракт відповіді й чотирьох маршрутів проти `specs/005-python-migration/contracts/autoservice-api.md`.
+- [X] T075 Перевірити, що повний цикл не змінює робочу SQLite-БД і що всі repository-тести використовують тимчасові бази.
 
 **Checkpoint**: Повний перенос готовий до перевірки і фінального ревью.
 

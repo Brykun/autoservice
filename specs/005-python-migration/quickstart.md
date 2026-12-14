@@ -10,7 +10,7 @@
 ## Підготовка
 
 ```sh
-uv sync
+uv sync --locked
 ```
 
 Команда відтворює проєктне оточення на основі `pyproject.toml` та uv-lock-файла.

@@ -1,87 +1,39 @@
 @startuml
-allowmixing
 actor "Користувач" as User
+artifact "Статична вебсторінка" as WebPage
 
-package "ua.autoservice.model" {
-  interface "IWorkOrderRepository" as IWorkOrderRepository
-  class "WorkOrder" as WorkOrder
-  class "RepairTask" as RepairTask
-  class "SparePart" as SparePart
-  class "Estimate" as Estimate
-  enum "WorkOrderStatus" as WorkOrderStatus
-  class "WorkOrder.OperationResult" as OperationResult
-  enum "WorkOrder.StatusKind" as StatusKind
+package "app.model" {
+  [WorkOrder]
+  [RepairTask]
+  [SparePart]
+  [Estimate]
+  [WorkOrderRepository] <<Protocol>>
+}
+package "app.controller" {
+  [AutoServiceController]
+}
+package "app.view" {
+  [AutoServiceWebView]
+}
+package "app.infrastructure" {
+  [FastAPIWebServer]
+  [SqliteWorkOrderRepository]
+  [WebServer] <<Protocol>>
 }
 
-package "ua.autoservice.view" {
-  class "AutoServiceWebView" as WebView {
-    +forList(result)
-    +forCreate(result)
-    +forUpdate(result)
-    +forDelete(result)
-  }
-  class "AutoServiceWebView.HttpResponse" as HttpResponse
-}
+database "SQLite\ndata/autoservice.db" as SQLite
+node "uvicorn\nпорт 8080" as Uvicorn
 
-package "ua.autoservice.controller" {
-  class "AutoServiceController" as Controller {
-    +list()
-    +create(body)
-    +update(taskId, body)
-    +delete(taskId)
-  }
-}
-
-package "ua.autoservice.infrastructure" {
-  interface "WebServer" as WebServer
-  class "JavalinWebServer" as JavalinServer <<implementation>>
-  class "SqliteWorkOrderRepository" as SQLiteRepository <<implementation>>
-  class "AutoServiceModule" as GuiceModule
-  class "Main" as Main
-  note right of JavalinServer
-    start(controller, port):
-    реєструє маршрути та запускає сервер
-  end note
-}
-
-package "Google Guice" {
-  class "Guice" as Guice
-  class "Injector" as Injector
-}
-
-artifact "Вебсторінка\nsrc/main/resources/public/index.html" as WebPage
-node "Вебсервер Javalin\nпорт 8080" as WebServerNode
-database "SQLite\ndata/autoservice.db" as SQLiteDB
-
-User --> WebPage : переглядає і керує CRUD
-WebPage --> WebServerNode : HTTP GET, POST, PUT, DELETE\n/api/autoservice
-WebServerNode --> JavalinServer : Javalin routes
-
-JavalinServer ..|> WebServer : implements
-JavalinServer ..> Controller : start(controller, port)
-Controller --> WorkOrder : CRUD-модель
-Controller --> WebView : форматує результат моделі
-WorkOrder --> IWorkOrderRepository : save/find
-SQLiteRepository ..|> IWorkOrderRepository : implements
-SQLiteRepository --> SQLiteDB : JDBC sqlite:\ndata/autoservice.db
-
-WorkOrder "1" *-- "0..*" RepairTask : tasks
-WorkOrder "1" *-- "0..*" SparePart : parts
-WorkOrder "1" *-- "1" Estimate : estimate
-WorkOrder --> OperationResult : створює
-OperationResult --> StatusKind
-WorkOrder --> WorkOrderStatus : status
-WebView --> HttpResponse : створює
-WebView --> OperationResult : форматує
-
-Main --> Guice : createInjector(AutoServiceModule)
-Guice --> Injector : Injector
-GuiceModule --> Guice : @Provides Connection\nbind IWorkOrderRepository\nbind WebServer
-GuiceModule --> SQLiteRepository : прив'язує реалізацію
-GuiceModule --> JavalinServer : прив'язує реалізацію
-Injector --> Main : getInstance(WorkOrder), getInstance(WebServer)
-Main --> WorkOrder : initialize()
-Main --> WebView : створює
-Main --> Controller : new(workOrder, view)
-Main --> WebServer : start(controller, 8080)
+User --> WebPage
+WebPage --> Uvicorn : HTTP
+Uvicorn --> [FastAPIWebServer]
+[FastAPIWebServer] --> [AutoServiceController]
+[AutoServiceController] --> [WorkOrder]
+[AutoServiceController] --> [AutoServiceWebView]
+[WorkOrder] --> [WorkOrderRepository] : Constructor Injection
+[SqliteWorkOrderRepository] ..|> [WorkOrderRepository]
+[SqliteWorkOrderRepository] --> SQLite : sqlite3
+[WorkOrder] *-- [RepairTask]
+[WorkOrder] *-- [SparePart]
+[WorkOrder] *-- [Estimate]
 @enduml

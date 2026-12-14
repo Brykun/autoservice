@@ -1,42 +1,21 @@
 stateDiagram-v2
-    [*] --> APPOINTMENT_REQUESTED
-    note right of APPOINTMENT_REQUESTED
-        Неповні дані або зайнятий слот:
-        стан не змінюється, операція завершується відмовою.
-    end note
-
-    APPOINTMENT_REQUESTED --> APPOINTMENT_CONFIRMED : повні дані й час доступний
-    APPOINTMENT_REQUESTED --> APPOINTMENT_CANCELLED : власник скасовує запис
-
-    APPOINTMENT_CONFIRMED --> DIAGNOSTICS : приймальник приймає автомобіль
-    APPOINTMENT_CONFIRMED --> APPOINTMENT_CANCELLED : власник скасовує запис
-    DIAGNOSTICS --> ESTIMATE_PREPARED : створено замовлення-наряд і кошторис
-
-    ESTIMATE_PREPARED --> APPROVAL_PENDING : запропоновано додаткову роботу
-    ESTIMATE_PREPARED --> WORK_IN_PROGRESS : додаткових робіт немає
-
-    APPROVAL_PENDING --> APPROVED : власник погоджує роботу
-    note right of APPROVED
-        Переходом APPROVED одразу перераховується Estimate.
-    end note
-    APPROVED --> WORK_IN_PROGRESS : включити роботу в кошторис і виконання
-    APPROVAL_PENDING --> REJECTED : власник відхиляє роботу
-    REJECTED --> WORK_IN_PROGRESS : виключити роботу з кошторису
-    APPROVAL_PENDING --> DEADLINE_EXPIRED : дедлайн минув без рішення
-    DEADLINE_EXPIRED --> WORK_IN_PROGRESS : виключити роботу з кошторису
-
-    WORK_IN_PROGRESS --> COMPLETED : completeAllApproved завершив затверджені роботи
-    WORK_IN_PROGRESS --> CANCELLED : скасування в ранньому стані
-    WORK_IN_PROGRESS --> UNFINISHED : тимчасово призупинено
-    UNFINISHED --> WORK_IN_PROGRESS : відновлено виконання лише з UNFINISHED
-    note right of UNFINISHED
-        resume() поза UNFINISHED завершується відмовою без зміни даних.
-    end note
-    UNFINISHED --> CANCELLED : остаточне скасування
-
-    DIAGNOSTICS --> CANCELLED : скасування замовлення в ранньому стані
-    ESTIMATE_PREPARED --> CANCELLED : скасування замовлення в ранньому стані
-
-    APPOINTMENT_CANCELLED --> [*]
-    COMPLETED --> [*]
-    CANCELLED --> [*]
+    APPOINTMENT_REQUESTED --> APPOINTMENT_CONFIRMED
+    APPOINTMENT_REQUESTED --> APPOINTMENT_CANCELLED
+    APPOINTMENT_CONFIRMED --> DIAGNOSTICS
+    APPOINTMENT_CONFIRMED --> APPOINTMENT_CANCELLED
+    DIAGNOSTICS --> ESTIMATE_PREPARED
+    DIAGNOSTICS --> CANCELLED
+    ESTIMATE_PREPARED --> APPROVAL_PENDING
+    ESTIMATE_PREPARED --> WORK_IN_PROGRESS
+    ESTIMATE_PREPARED --> CANCELLED
+    APPROVAL_PENDING --> APPROVED
+    APPROVAL_PENDING --> REJECTED
+    APPROVAL_PENDING --> DEADLINE_EXPIRED
+    APPROVED --> WORK_IN_PROGRESS
+    REJECTED --> WORK_IN_PROGRESS
+    DEADLINE_EXPIRED --> WORK_IN_PROGRESS
+    WORK_IN_PROGRESS --> COMPLETED
+    WORK_IN_PROGRESS --> CANCELLED
+    WORK_IN_PROGRESS --> UNFINISHED
+    UNFINISHED --> WORK_IN_PROGRESS
+    UNFINISHED --> CANCELLED
