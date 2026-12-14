@@ -1,62 +1,104 @@
 sequenceDiagram
     actor Користувач
     participant Браузер
-    participant FastAPI as FastAPIWebServer
-    participant Controller as AutoServiceController
-    participant Model as WorkOrder
-    participant View as AutoServiceWebView
-    participant Repository as SqliteWorkOrderRepository
-    participant SQLite
 
-    Користувач->>Браузер: відкрити сторінку
+    box model
+        participant Model as WorkOrder
+    end
+    box view
+        participant View as AutoServiceWebView
+    end
+    box controller
+        participant Controller as AutoServiceController
+    end
+    box infrastructure
+        participant FastAPI as FastAPIWebServer
+        participant Repository as SqliteWorkOrderRepository
+        participant SQLite
+    end
+
+    Користувач->>Браузер: відкрити список ремонтних робіт
     Браузер->>FastAPI: GET /api/autoservice
     FastAPI->>Controller: list_tasks()
     Controller->>Model: list_tasks()
-    Model-->>Controller: OperationResult
+    Model-->>Controller: OperationResult з переліком робіт
     Controller->>View: render(result)
     View-->>FastAPI: 200 JSON
-    FastAPI-->>Браузер: tasks
+    FastAPI-->>Браузер: HTTP 200 JSONResponse
 
-    Користувач->>Браузер: POST /api/autoservice
-    Браузер->>FastAPI: JSON опис, ціна, additional
+    Користувач->>Браузер: ввести опис, ціну та ознаку додаткової роботи
+    Браузер->>FastAPI: POST /api/autoservice (JSON)
+    FastAPI->>FastAPI: розібрати JSON, перевірити що це об’єкт
     FastAPI->>Controller: create_task(data)
-    Controller->>Model: create_task(...)
-    alt валідно і дозволено
+    Controller->>Model: create_task(description, price, additional)
+    alt некоректні дані або додавання заборонене
+        Model-->>Controller: INVALID або CONFLICT
+    else робота валідна та дозволена
         Model->>Repository: save(work_order)
-        Repository->>SQLite: BEGIN/INSERT/COMMIT
-        SQLite-->>Repository: успіх
-        Repository-->>Model: успіх
-        Model-->>Controller: SUCCESS_CREATED
-        Controller->>View: render(result)
-        View-->>FastAPI: 201 JSON
-    else відмова
-        Model-->>Controller: INVALID/CONFLICT
-        Controller->>View: render(result)
-        View-->>FastAPI: 400/409 JSON
+        Repository->>SQLite: BEGIN
+        Repository->>SQLite: INSERT/UPDATE work_orders
+        Repository->>SQLite: замінити repair_tasks і spare_parts
+        alt SQLite зберегла роботу
+            Repository->>SQLite: COMMIT
+            SQLite-->>Repository: збережено
+            Repository-->>Model: успіх
+            Model-->>Controller: SUCCESS_CREATED
+        else помилка SQLite
+            Repository->>SQLite: ROLLBACK
+            Repository-->>Model: RuntimeError
+            Model-->>Controller: CONFLICT
+        end
     end
+    Controller->>View: render(result)
+    View-->>FastAPI: 201, 400 або 409 JSON
+    FastAPI-->>Браузер: HTTP JSONResponse зі статусом і JSON
 
-    Користувач->>Браузер: PUT /api/autoservice/{taskId}
-    Браузер->>FastAPI: JSON description, price
+    Користувач->>Браузер: змінити ремонтну роботу
+    Браузер->>FastAPI: PUT /api/autoservice/{task_id} (JSON)
     FastAPI->>Controller: update_task(task_id, data)
-    Controller->>Model: update_task(...)
-    alt невідомо
-        Model-->>Controller: NOT_FOUND
-        Controller->>View: render
-        View-->>FastAPI: 404
-    else вдале редагування
-        Model->>Repository: save
-        Repository->>SQLite: транзакція
-        Model-->>Controller: SUCCESS
-        Controller->>View: render
-        View-->>FastAPI: 200
+    Controller->>Model: update_task(task_id, description, price)
+    alt роботу не знайдено або змінити її не можна
+        Model-->>Controller: NOT_FOUND, INVALID або CONFLICT
+    else роботу оновлено
+        Model->>Repository: save(work_order)
+        Repository->>SQLite: BEGIN; оновити work_orders і перезаписати роботи та запчастини
+        alt SQLite зберегла зміни
+            Repository->>SQLite: COMMIT
+            SQLite-->>Repository: збережено
+            Repository-->>Model: успіх
+            Model-->>Controller: SUCCESS
+        else помилка SQLite
+            SQLite-->>Repository: помилка
+            Repository->>SQLite: ROLLBACK
+            Repository-->>Model: RuntimeError
+            Model-->>Controller: CONFLICT
+        end
     end
+    Controller->>View: render(result)
+    View-->>FastAPI: 200, 400, 404 або 409 JSON
+    FastAPI-->>Браузер: HTTP JSONResponse зі статусом і JSON
 
-    Користувач->>Браузер: DELETE /api/autoservice/{taskId}
-    Браузер->>FastAPI: DELETE
+    Користувач->>Браузер: видалити ремонтну роботу
+    Браузер->>FastAPI: DELETE /api/autoservice/{task_id}
     FastAPI->>Controller: delete_task(task_id)
-    Controller->>Model: delete_task(...)
-    Model->>Repository: save або відмова
-    Repository->>SQLite: транзакція або rollback
-    Model-->>Controller: OperationResult
-    Controller->>View: render
-    View-->>FastAPI: 200/404/409 JSON
+    Controller->>Model: delete_task(task_id)
+    alt роботу не знайдено або видалити її не можна
+        Model-->>Controller: NOT_FOUND або CONFLICT
+    else роботу видалено
+        Model->>Repository: save(work_order)
+        Repository->>SQLite: BEGIN; оновити work_orders і перезаписати роботи та запчастини
+        alt SQLite зберегла зміни
+            Repository->>SQLite: COMMIT
+            SQLite-->>Repository: збережено
+            Repository-->>Model: успіх
+            Model-->>Controller: SUCCESS
+        else помилка SQLite
+            SQLite-->>Repository: помилка
+            Repository->>SQLite: ROLLBACK
+            Repository-->>Model: RuntimeError
+            Model-->>Controller: CONFLICT
+        end
+    end
+    Controller->>View: render(result)
+    View-->>FastAPI: 200, 404 або 409 JSON
+    FastAPI-->>Браузер: HTTP JSONResponse зі статусом і JSON
