@@ -94,13 +94,23 @@
 
 **Purpose**: Complete documentation, architecture diagrams, and end-to-end verification.
 
-- [ ] T034 Remove console demos and src/main/java/ua/autoservice/HtmlReportWriter.java usage from src/main/java/ua/autoservice/Main.java
+- [ ] T034 Remove console demo startup and all console demos; delete src/main/java/ua/autoservice/HtmlReportWriter.java and remove every import, reference, construction, and documentation mention of it
 - [ ] T035 [P] Document MVC components, Maven startup, routes, validation, style, and SQLite persistence in README.md
 - [ ] T036 [P] Update docs/class.mmd with model, view, controller, and infrastructure namespaces
 - [ ] T037 [P] Update docs/sequence.mmd with model, view, controller, and infrastructure participant boxes
 - [ ] T038 [P] Create docs/component.puml with user actor, web node, database, MVC packages, and interfaces
-- [ ] T039 Run mvn clean test and mvn package from the repository root
-- [ ] T040 Validate startup, routes, empty database behavior, CRUD persistence, and restart behavior from specs/004-autoservice-mvc-web/quickstart.md
+- [ ] T039 [P] Preserve all 719 existing ПР2 state-transition checks in src/test/java/ua/autoservice/StateTransitionTests.java and run them through Maven without replacing or reducing the baseline matrix
+- [ ] T040 [P] Create src/test/java/ua/autoservice/mvc/ModelOperationTests.java for server-side model validation, valid and forbidden CRUD operations, and no-mutation failure behavior
+- [ ] T041 [P] Create src/test/java/ua/autoservice/mvc/WebViewTests.java for Ukrainian responses and mapping to HTTP 200, 201, 400, 404, and 409
+- [ ] T042 [P] Create src/test/java/ua/autoservice/mvc/WebServerIntegrationTests.java for Javalin routes and end-to-end JSON contracts
+- [ ] T043 Verify HTTP 200 for successful read/edit/delete, HTTP 201 for successful create, HTTP 400 for invalid input, HTTP 404 for unknown taskId, and HTTP 409 for forbidden state changes
+- [ ] T044 Verify SQLite repair-task data survives application restart with unchanged taskId and all attributes
+- [ ] T045 Verify a new SQLite database at first startup contains no repair tasks or automatically created seed data
+- [ ] T046 Verify invalid input, unknown taskId, and forbidden state changes leave both the model collection and SQLite data unchanged, with no partial changes
+- [ ] T047 Verify all four routes: GET /api/autoservice, POST /api/autoservice, PUT /api/autoservice/{id}, and DELETE /api/autoservice/{id}
+- [ ] T048 Verify visual success and refusal presentation, restrained blue-gray styling, delete-button distinction, borders, and absence of animations
+- [ ] T049 Run mvn clean test and mvn package from the repository root
+- [ ] T050 Validate startup, routes, empty database behavior, CRUD persistence, and restart behavior from specs/004-autoservice-mvc-web/quickstart.md
 
 ---
 
