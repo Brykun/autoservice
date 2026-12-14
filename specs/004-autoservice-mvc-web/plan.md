@@ -16,7 +16,7 @@ MVC-поділ: модель перевіряє предметні правил�
 
 **Primary Dependencies**: Google Guice 7, Javalin 6, jackson-databind, slf4j-simple, SQLite JDBC, JUnit 5
 
-**Storage**: Наявний локальний файл SQLite `target/autoservice.db`, таблиця `repair_tasks`
+**Storage**: Наявний локальний файл SQLite `data/autoservice.db`, таблиця `repair_tasks`
 
 **Testing**: JUnit 5 через Maven Surefire, предметні та HTTP-контрактні перевірки
 
