@@ -1,4 +1,5 @@
 @startuml
+allowmixing
 actor "Користувач" as User
 
 package "ua.autoservice.model" {
