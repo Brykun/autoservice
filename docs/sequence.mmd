@@ -61,7 +61,7 @@ sequenceDiagram
         Model-->>Controller: NOT_FOUND, INVALID або CONFLICT
     else роботу оновлено
         Model->>Repository: save(work_order)
-        Repository->>SQLite: BEGIN; оновити work_orders і перезаписати роботи та запчастини
+        Repository->>SQLite: BEGIN, оновити work_orders і перезаписати роботи та запчастини
         alt SQLite зберегла зміни
             Repository->>SQLite: COMMIT
             SQLite-->>Repository: збережено
@@ -86,7 +86,7 @@ sequenceDiagram
         Model-->>Controller: NOT_FOUND або CONFLICT
     else роботу видалено
         Model->>Repository: save(work_order)
-        Repository->>SQLite: BEGIN; оновити work_orders і перезаписати роботи та запчастини
+        Repository->>SQLite: BEGIN, оновити work_orders і перезаписати роботи та запчастини
         alt SQLite зберегла зміни
             Repository->>SQLite: COMMIT
             SQLite-->>Repository: збережено
