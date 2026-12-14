@@ -8,11 +8,13 @@ const cancelEdit = document.querySelector("#cancel-edit");
 const message = document.querySelector("#message");
 const tasksBody = document.querySelector("#tasks");
 
-async function api(url, options) {
+async function api(url, options, showMessage = true) {
   const response = await fetch(url, options);
   const body = await response.json();
-  message.textContent = body.message || "";
-  message.className = body.ok ? "success" : "refusal";
+  if (showMessage) {
+    message.textContent = body.message || "";
+    message.className = body.ok ? "success" : "refusal";
+  }
   if (!response.ok) throw body;
   return body;
 }
@@ -24,9 +26,9 @@ function escapeHtml(value) {
     .replaceAll(">", "&gt;");
 }
 
-async function loadTasks() {
+async function loadTasks(preserveMessage = false) {
   try {
-    const body = await api("/api/autoservice");
+    const body = await api("/api/autoservice", undefined, !preserveMessage);
     tasksBody.innerHTML = body.tasks.map(task => `
       <tr>
         <td>${escapeHtml(task.taskId)}</td>
@@ -36,7 +38,7 @@ async function loadTasks() {
         <td>${escapeHtml(task.approvalStatus)}</td>
         <td>${task.completed ? "Так" : "Ні"}</td>
         <td>
-          <button type="button" class="edit" data-id="${escapeHtml(task.taskId)}">Редагувати</button>
+          <button type="button" class="edit" data-id="${escapeHtml(task.taskId)}">Змінити</button>
           <button type="button" class="delete" data-id="${escapeHtml(task.taskId)}">Видалити</button>
         </td>
       </tr>`).join("");
@@ -60,7 +62,7 @@ form.addEventListener("submit", async event => {
       body: JSON.stringify(body)
     });
     resetForm();
-    await loadTasks();
+    await loadTasks(true);
   } catch (_) {}
 });
 
@@ -80,7 +82,7 @@ tasksBody.addEventListener("click", async event => {
   if (remove && confirm("Видалити ремонтну роботу?")) {
     try {
       await api(`/api/autoservice/${encodeURIComponent(remove.dataset.id)}`, {method: "DELETE"});
-      await loadTasks();
+      await loadTasks(true);
     } catch (_) {}
   }
 });

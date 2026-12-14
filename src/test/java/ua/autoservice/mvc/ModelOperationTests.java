@@ -2,20 +2,22 @@ package ua.autoservice.mvc;
 
 import com.google.inject.Guice;
 import java.math.BigDecimal;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import ua.autoservice.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ModelOperationTests {
+    @TempDir
+    Path tempDir;
     private WorkOrder order;
 
     @BeforeEach
-    void setUp() throws Exception {
-        Files.deleteIfExists(Path.of("target/autoservice.db"));
-        order = Guice.createInjector(new AutoServiceModule()).getInstance(WorkOrder.class);
+    void setUp() {
+        order = Guice.createInjector(new AutoServiceModule(
+                tempDir.resolve("autoservice.db"))).getInstance(WorkOrder.class);
     }
 
     @Test

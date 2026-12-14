@@ -20,6 +20,7 @@ __pycache__/
 venv/
 
 # Local and editor files
+data/autoservice.db
 .DS_Store
 Thumbs.db
 *.tmp

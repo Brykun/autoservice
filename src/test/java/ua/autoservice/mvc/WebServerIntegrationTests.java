@@ -10,22 +10,25 @@ import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.math.BigDecimal;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import ua.autoservice.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class WebServerIntegrationTests {
     private final ObjectMapper mapper = new ObjectMapper();
 
-    @BeforeEach
-    void clearDatabase() throws Exception {
-        Files.deleteIfExists(Path.of("target/autoservice.db"));
+    @TempDir
+    Path tempDir;
+
+    private Injector newInjector() {
+        return Guice.createInjector(new AutoServiceModule(
+                tempDir.resolve("autoservice.db")));
     }
 
     @Test
     void allFourRoutesReturnEndToEndJsonContracts() throws Exception {
-        Injector injector = Guice.createInjector(new AutoServiceModule());
+        Injector injector = newInjector();
         JavalinWebServer server = injector.getInstance(JavalinWebServer.class);
         server.start(0);
         int port = server.getApp().port();
@@ -58,6 +61,14 @@ class WebServerIntegrationTests {
                     "{\"description\":\"\",\"price\":\"-1\",\"additional\":false}");
             assertEquals(400, invalid.statusCode());
 
+            HttpResponse<String> negativePrice = request("POST", base,
+                    "{\"description\":\"Робота з від’ємною ціною\",\"price\":\"-1\",\"additional\":false}");
+            assertEquals(400, negativePrice.statusCode());
+            var negativePriceJson = mapper.readTree(negativePrice.body());
+            assertFalse(negativePriceJson.get("ok").asBoolean());
+            assertEquals("Ціна роботи не може бути від’ємною",
+                    negativePriceJson.get("message").asText());
+
             HttpResponse<String> delete = request("DELETE", base + "/" + taskId, null);
             assertEquals(200, delete.statusCode());
         } finally {
@@ -67,7 +78,7 @@ class WebServerIntegrationTests {
 
     @Test
     void repairTaskAttributesSurviveANewInjectorRestart() {
-        Injector first = Guice.createInjector(new AutoServiceModule());
+        Injector first = newInjector();
         IWorkOrderRepository repository = first.getInstance(IWorkOrderRepository.class);
         WorkOrder order = first.getInstance(WorkOrder.class);
         RepairTask original = new RepairTask("Діагностика перезапуску",
@@ -78,7 +89,7 @@ class WebServerIntegrationTests {
         order.save();
         String taskId = original.getTaskId();
 
-        Injector second = Guice.createInjector(new AutoServiceModule());
+        Injector second = newInjector();
         IWorkOrderRepository restartedRepository = second.getInstance(IWorkOrderRepository.class);
         WorkOrder restarted = restartedRepository.findById("WO-DEMO").orElseThrow();
         RepairTask restored = restarted.findTask(taskId);
@@ -94,7 +105,7 @@ class WebServerIntegrationTests {
 
     @Test
     void firstStartupDatabaseContainsNoRepairTasksOrSeedData() {
-        Injector injector = Guice.createInjector(new AutoServiceModule());
+        Injector injector = newInjector();
         WorkOrder order = injector.getInstance(WorkOrder.class);
         assertTrue(order.getTasks().isEmpty());
         assertEquals(200, injector.getInstance(AutoServiceWebView.class)
@@ -103,8 +114,19 @@ class WebServerIntegrationTests {
     }
 
     @Test
+    void createsDatabaseDirectoryWhenMissing() {
+        Path databasePath = tempDir.resolve("data").resolve("autoservice.db");
+        assertFalse(Files.exists(databasePath.getParent()));
+
+        Guice.createInjector(new AutoServiceModule(databasePath))
+                .getInstance(IWorkOrderRepository.class);
+
+        assertTrue(Files.isRegularFile(databasePath));
+    }
+
+    @Test
     void invalidUnknownAndForbiddenFailuresLeaveMemoryAndSqliteUnchanged() {
-        Injector injector = Guice.createInjector(new AutoServiceModule());
+        Injector injector = newInjector();
         WorkOrder order = injector.getInstance(WorkOrder.class);
         IWorkOrderRepository repository = injector.getInstance(IWorkOrderRepository.class);
 
@@ -139,7 +161,14 @@ class WebServerIntegrationTests {
         String css = Files.readString(Path.of("src/main/resources/public/style.css"));
 
         assertTrue(html.contains("task-form"));
+        assertTrue(html.contains("<form id=\"task-form\" novalidate>"));
+        assertFalse(html.contains("required"));
+        assertFalse(html.contains("min=\""));
+        assertFalse(html.contains("step=\""));
         assertTrue(html.contains("tasks"));
+        assertTrue(script.contains("Змінити"));
+        assertFalse(script.contains("Редагувати"));
+        assertTrue(script.contains("await loadTasks(true)"));
         assertTrue(script.contains("confirm("));
         assertTrue(script.contains("method: \"DELETE\""));
         assertTrue(script.contains("class=\"delete\""));
@@ -153,8 +182,7 @@ class WebServerIntegrationTests {
 
     @Test
     void quickstartFlowPassesEmptyCrudAndRestartChecks() throws Exception {
-        clearDatabase();
-        Injector first = Guice.createInjector(new AutoServiceModule());
+        Injector first = newInjector();
         JavalinWebServer server = first.getInstance(JavalinWebServer.class);
         server.start(0);
         int port = server.getApp().port();
@@ -175,10 +203,14 @@ class WebServerIntegrationTests {
             assertEquals(200, updated.statusCode());
 
             server.stop();
-            Injector restarted = Guice.createInjector(new AutoServiceModule());
-            assertTrue(restarted.getInstance(IWorkOrderRepository.class)
-                    .findById("WO-DEMO").orElseThrow()
-                    .findTask(taskId) != null);
+            Injector restarted = newInjector();
+            WorkOrder persistedOrder = restarted.getInstance(IWorkOrderRepository.class)
+                    .findById("WO-DEMO").orElseThrow();
+            RepairTask persistedTask = persistedOrder.findTask(taskId);
+            assertNotNull(persistedTask);
+            assertEquals(taskId, persistedTask.getTaskId());
+            assertEquals("Швидка перевірка оновлена", persistedTask.getDescription());
+            assertEquals(new BigDecimal("50.00"), persistedTask.getPrice());
 
             JavalinWebServer restartedServer = restarted.getInstance(JavalinWebServer.class);
             restartedServer.start(port);
@@ -192,6 +224,8 @@ class WebServerIntegrationTests {
             } finally {
                 restartedServer.stop();
             }
+            assertTrue(newInjector().getInstance(IWorkOrderRepository.class)
+                    .findById("WO-DEMO").orElseThrow().getTasks().isEmpty());
         } finally {
             if (server.getApp().port() != 0) {
                 server.stop();

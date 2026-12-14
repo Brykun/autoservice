@@ -10,10 +10,10 @@
   <main>
     <h1>Ремонтні роботи</h1>
     <section class="panel">
-      <form id="task-form">
+      <form id="task-form" novalidate>
         <input id="task-id" type="hidden">
-        <label>Опис <input id="description" type="text" required></label>
-        <label>Ціна <input id="price" type="number" min="0" step="0.01"></label>
+        <label>Опис <input id="description" type="text"></label>
+        <label>Ціна <input id="price" type="text" inputmode="decimal"></label>
         <label><input id="additional" type="checkbox"> Додаткова робота</label>
         <button id="submit-button" type="submit">Додати</button>
         <button id="cancel-edit" type="button" hidden>Скасувати редагування</button>

@@ -4,8 +4,6 @@ import com.google.inject.Guice;
 import com.google.inject.Injector;
 import java.lang.reflect.Field;
 import java.math.BigDecimal;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -13,16 +11,20 @@ import java.sql.ResultSet;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import static org.junit.jupiter.api.Assertions.*;
 
 class WorkOrderRepositoryTests {
+    @TempDir
+    Path tempDir;
     private Injector injector;
     private IWorkOrderRepository repository;
+    private Path databasePath;
 
     @BeforeEach
-    void setUp() throws Exception {
-        Files.deleteIfExists(Path.of("target/autoservice.db"));
-        injector = Guice.createInjector(new AutoServiceModule());
+    void setUp() {
+        databasePath = tempDir.resolve("autoservice.db");
+        injector = Guice.createInjector(new AutoServiceModule(databasePath));
         repository = injector.getInstance(IWorkOrderRepository.class);
     }
 
@@ -92,7 +94,7 @@ class WorkOrderRepositoryTests {
         assertEquals(new BigDecimal("3200.00"), stored.getEstimate().getTotal());
         assertEquals(2, stored.getTasks().size());
 
-        try (Connection connection = DriverManager.getConnection("jdbc:sqlite:target/autoservice.db");
+        try (Connection connection = DriverManager.getConnection("jdbc:sqlite:" + databasePath);
              ResultSet rows = connection.prepareStatement(
                      "SELECT estimate_total FROM work_orders WHERE order_id = 'WO-DEMO-001'")
                      .executeQuery()) {

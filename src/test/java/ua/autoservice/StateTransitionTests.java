@@ -5,7 +5,9 @@ import com.google.inject.Injector;
 import java.math.BigDecimal;
 import java.util.EnumSet;
 import java.lang.reflect.Method;
+import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class StateTransitionTests {
@@ -13,9 +15,10 @@ public class StateTransitionTests {
     private static Injector injector;
 
     @Test
-    void runBaseline719Checks() {
+    void runBaseline719Checks(@TempDir Path tempDir) {
         assertions = 0;
-        injector = Guice.createInjector(new AutoServiceModule());
+        injector = Guice.createInjector(new AutoServiceModule(
+                tempDir.resolve("autoservice.db")));
         main(new String[0]);
         assertEquals(719, assertions, "Оригінальні перевірки ПР2 мають залишитися повними");
     }

@@ -13,25 +13,26 @@ mvn compile exec:java
 
 Вебсторінка доступна на `http://localhost:8080/`. Для зупинки натисніть Ctrl+C.
 
-Команда `mvn clean` видаляє каталог `target/`, зокрема локальну базу даних
-`target/autoservice.db`. Для перевірки збереження даних після перезапуску не
-застосовуйте `clean`.
+Локальна база даних зберігається в `data/autoservice.db`, поза каталогом
+`target/`, який видаляє команда `mvn clean`. Каталог `data/` створюється
+автоматично під час першого запуску.
 
 ## Локальні артефакти
 
-- `target/autoservice.db` — локальна база SQLite.
+- `data/autoservice.db` — локальна база SQLite.
 - `target/surefire-reports/` — звіти JUnit і Maven Surefire.
 
-Каталог `target/` ігнорувався Git; `pom.xml` налаштовує
-`exec.mainClass=ua.autoservice.Main`. Після перезапуску без `mvn clean`
-збережені роботи повністю відновлюються з SQLite, а стабільні `taskId`
-залишаються незмінними.
+Каталог `target/` ігнорується Git; `pom.xml` налаштовує
+`exec.mainClass=ua.autoservice.Main`. Після перезапуску збережені роботи
+повністю відновлюються з SQLite, а стабільні `taskId` залишаються незмінними.
+Автоматизовані тести використовують окремі тимчасові бази та не читають і не
+змінюють робочу базу.
 
 ## Архітектура
 
 `WorkOrder` отримує `IWorkOrderRepository` через Constructor Injection у Google Guice.
 SQL і JDBC містяться лише в `SqliteWorkOrderRepository`; модуль `AutoServiceModule`
-надає з’єднання `jdbc:sqlite:target/autoservice.db`. Класи предметної області не
+надає з’єднання `jdbc:sqlite:data/autoservice.db`. Класи предметної області не
 реєструються як Singleton.
 
 ## MVC-вебінтерфейс
