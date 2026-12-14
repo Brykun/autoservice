@@ -1,57 +1,55 @@
 package ua.autoservice;
 
-import com.google.inject.Inject;
 import java.math.BigDecimal;
 import java.util.Map;
 
 public class AutoServiceController {
     private final WorkOrder workOrder;
+    private final AutoServiceWebView view;
 
-    public AutoServiceController(WorkOrder workOrder) {
+    public AutoServiceController(WorkOrder workOrder, AutoServiceWebView view) {
         this.workOrder = workOrder;
+        this.view = view;
     }
 
-    @Inject
-    public AutoServiceController(WorkOrder workOrder, IWorkOrderRepository repository) {
-        this.workOrder = workOrder;
-        repository.findById("WO-DEMO").ifPresent(stored -> {
-            workOrder.restoreStatus(stored.getStatus());
-            workOrder.setAdditionalTaskProposed(stored.isAdditionalTaskProposed());
-            for (RepairTask task : stored.getTasks()) {
-                workOrder.restoreRepairTask(task);
-            }
-        });
+    public AutoServiceWebView.HttpResponse list() {
+        return view.forList(workOrder.listTasks());
     }
 
-    public WorkOrder.OperationResult list() {
-        return workOrder.listTasks();
-    }
-
-    public WorkOrder.OperationResult create(Map<String, Object> body) {
+    public AutoServiceWebView.HttpResponse create(Map<String, Object> body) {
         try {
             String description = body == null ? null : objectString(body.get("description"));
             BigDecimal price = body == null ? null : parsePrice(body.get("price"));
             boolean additional = body != null && parseBoolean(body.get("additional"));
-            return workOrder.createTask(description, price, additional);
+            RepairTask task = new RepairTask(description, price, additional);
+            return view.forCreate(workOrder.createTask(task));
         } catch (IllegalArgumentException exception) {
-            return new WorkOrder.OperationResult(false, exception.getMessage(), null, null,
-                    WorkOrder.StatusKind.INVALID);
+            return view.forCreate(invalidResult(exception.getMessage()));
         }
     }
 
-    public WorkOrder.OperationResult update(String taskId, Map<String, Object> body) {
+    public AutoServiceWebView.HttpResponse update(String taskId, Map<String, Object> body) {
         try {
             String description = body == null ? null : objectString(body.get("description"));
             BigDecimal price = body == null ? null : parsePrice(body.get("price"));
-            return workOrder.updateTask(taskId, description, price);
+            RepairTask task = new RepairTask(description, price);
+            return view.forUpdate(workOrder.updateTask(taskId, task));
         } catch (IllegalArgumentException exception) {
-            return new WorkOrder.OperationResult(false, exception.getMessage(), null, null,
-                    WorkOrder.StatusKind.INVALID);
+            return view.forUpdate(invalidResult(exception.getMessage()));
         }
     }
 
-    public WorkOrder.OperationResult delete(String taskId) {
-        return workOrder.deleteTask(taskId);
+    public AutoServiceWebView.HttpResponse delete(String taskId) {
+        return view.forDelete(workOrder.deleteTask(taskId));
+    }
+
+    public AutoServiceWebView.HttpResponse invalidRequest(String message) {
+        return view.forCreate(invalidResult(message));
+    }
+
+    private static WorkOrder.OperationResult invalidResult(String message) {
+        return new WorkOrder.OperationResult(false, message, null, null,
+                WorkOrder.StatusKind.INVALID);
     }
 
     private static String objectString(Object value) {

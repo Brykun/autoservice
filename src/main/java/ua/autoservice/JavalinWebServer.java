@@ -6,51 +6,11 @@ import java.util.Map;
 
 public class JavalinWebServer implements WebServer {
     private final Javalin app;
-    private final AutoServiceController controller;
-    private final AutoServiceWebView view;
 
     @Inject
-    public JavalinWebServer(AutoServiceController controller, AutoServiceWebView view) {
-        this.controller = controller;
-        this.view = view;
+    public JavalinWebServer() {
         this.app = Javalin.create(config ->
                 config.staticFiles.add("/public"));
-
-        app.get("/api/autoservice", ctx -> {
-            AutoServiceWebView.HttpResponse response = view.forList(controller.list());
-            ctx.status(response.getStatus()).json(response.getBody());
-        });
-        app.post("/api/autoservice", ctx -> {
-            try {
-                Map<String, Object> body = parseBody(ctx.body());
-                AutoServiceWebView.HttpResponse response = view.forCreate(controller.create(body));
-                ctx.status(response.getStatus()).json(response.getBody());
-            } catch (IllegalArgumentException exception) {
-                AutoServiceWebView.HttpResponse response = view.forCreate(invalidResult(exception));
-                ctx.status(response.getStatus()).json(response.getBody());
-            }
-        });
-        app.put("/api/autoservice/{id}", ctx -> {
-            try {
-                Map<String, Object> body = parseBody(ctx.body());
-                AutoServiceWebView.HttpResponse response =
-                        view.forUpdate(controller.update(ctx.pathParam("id"), body));
-                ctx.status(response.getStatus()).json(response.getBody());
-            } catch (IllegalArgumentException exception) {
-                AutoServiceWebView.HttpResponse response = view.forUpdate(invalidResult(exception));
-                ctx.status(response.getStatus()).json(response.getBody());
-            }
-        });
-        app.delete("/api/autoservice/{id}", ctx -> {
-            AutoServiceWebView.HttpResponse response =
-                    view.forDelete(controller.delete(ctx.pathParam("id")));
-            ctx.status(response.getStatus()).json(response.getBody());
-        });
-    }
-
-    private static WorkOrder.OperationResult invalidResult(Exception exception) {
-        return new WorkOrder.OperationResult(false, exception.getMessage(), null, null,
-                WorkOrder.StatusKind.INVALID);
     }
 
     @SuppressWarnings("unchecked")
@@ -70,8 +30,30 @@ public class JavalinWebServer implements WebServer {
     }
 
     @Override
-    public void start(int port) {
+    public void start(AutoServiceController controller, int port) {
+        app.get("/api/autoservice", ctx -> writeResponse(ctx, controller.list()));
+        app.post("/api/autoservice", ctx -> {
+            try {
+                writeResponse(ctx, controller.create(parseBody(ctx.body())));
+            } catch (IllegalArgumentException exception) {
+                writeResponse(ctx, controller.invalidRequest(exception.getMessage()));
+            }
+        });
+        app.put("/api/autoservice/{id}", ctx -> {
+            try {
+                writeResponse(ctx, controller.update(ctx.pathParam("id"), parseBody(ctx.body())));
+            } catch (IllegalArgumentException exception) {
+                writeResponse(ctx, controller.invalidRequest(exception.getMessage()));
+            }
+        });
+        app.delete("/api/autoservice/{id}", ctx ->
+                writeResponse(ctx, controller.delete(ctx.pathParam("id"))));
         app.start(port);
+    }
+
+    private static void writeResponse(io.javalin.http.Context context,
+                                      AutoServiceWebView.HttpResponse response) {
+        context.status(response.getStatus()).json(response.getBody());
     }
 
     @Override

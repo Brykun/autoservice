@@ -1,108 +1,182 @@
 sequenceDiagram
-    actor Main as Головний клас
-    participant Guice as AutoServiceModule / Injector
-    participant Repository as IWorkOrderRepository
-    participant SQLite as SqliteWorkOrderRepository
-    actor Owner as Власник авто
-    participant Receptionist as Приймальник
-    participant Mechanic as Механік
-    participant Supply as PartsSupplyService
-    participant WorkOrder as WorkOrder
-    participant Estimate as Estimate
-    participant Connection as java.sql.Connection
+    actor User as Користувач
+    participant Page as Вебсторінка
+
+    box model
+        participant Repository as IWorkOrderRepository
+        participant WorkOrder as WorkOrder
+        participant RepairTask as RepairTask
+    end
+
+    box view
+        participant View as AutoServiceWebView
+    end
+
+    box controller
+        participant Controller as AutoServiceController
+    end
+
+    box infrastructure
+        participant Guice as Google Guice
+        participant Module as AutoServiceModule
+        participant Server as JavalinWebServer
+        participant SQLite as SqliteWorkOrderRepository
+        participant DB as SQLite data/autoservice.db
+    end
+
+    note over User,DB: Запуск застосунку
+    Guice->>Module: createInjector(new AutoServiceModule())
+    Module->>Guice: bind(IWorkOrderRepository -> SqliteWorkOrderRepository)
+    Module->>Guice: bind(WebServer -> JavalinWebServer)
+    Module->>Guice: @Provides Connection
+    Guice->>DB: DriverManager.getConnection(jdbc:sqlite:data/autoservice.db)
+    DB-->>Guice: Connection
+    Guice->>SQLite: створити репозиторій із Connection
+    Guice-->>Main: Injector
+    Main->>Guice: getInstance(WorkOrder.class)
+    Guice->>WorkOrder: створити через @Inject WorkOrder(IWorkOrderRepository)
+    Main->>WorkOrder: initialize()
+    WorkOrder->>Repository: findById("WO-DEMO")
+    Repository->>SQLite: findAll()
+    SQLite->>DB: SELECT work_orders / repair_tasks / spare_parts
+    DB-->>SQLite: збережені дані
+    SQLite-->>Repository: Optional~WorkOrder~
+    Repository-->>WorkOrder: відновлене замовлення
+    WorkOrder->>WorkOrder: відновити стан, роботи й запчастини
+    Main->>View: new AutoServiceWebView()
+    Main->>Controller: new(workOrder, view)
+    Main->>Guice: getInstance(WebServer.class)
+    Guice->>Server: створити JavalinWebServer()
+    Main->>Server: start(controller, 8080)
+    Server->>Server: зареєструвати GET, POST, PUT, DELETE
 
     rect rgb(240,248,255)
-        note over Main,SQLite: Фрагмент створення об’єктів через Injector
-        Main->>Guice: createInjector(AutoServiceModule)
-        Guice->>Guice: bind(IWorkOrderRepository, SqliteWorkOrderRepository)
-        Guice->>Guice: @Provides Connection
-        Guice->>Connection: DriverManager.getConnection(jdbc:sqlite:target/autoservice.db)
-        Connection-->>Guice: Connection
-        Guice->>SQLite: створити репозиторій із Connection
-        Main->>Guice: injector.getInstance(WorkOrder)
-        Guice->>WorkOrder: викликати @Inject-конструктор
-        Guice->>Repository: передати IWorkOrderRepository через Constructor Injection
-        Repository-->>Guice: репозиторій готовий
-        Guice-->>Main: WorkOrder без singleton scope
+        note over User,DB: GET /api/autoservice
+        User->>Page: відкрити сторінку
+        Page->>Server: GET /api/autoservice
+        Server->>Controller: list()
+        Controller->>WorkOrder: listTasks()
+        WorkOrder-->>Controller: OperationResult(true, tasks)
+        Controller->>View: forList(OperationResult)
+        View-->>Controller: HttpResponse(200, {ok, message, tasks})
+        Controller-->>Server: HttpResponse
+        Server-->>Page: HTTP 200 JSON
+        Page-->>User: показати список задач
+    end
+
+    rect rgb(240,255,240)
+        note over User,DB: POST /api/autoservice
+        User->>Page: введення опису і ціни
+        Page->>Server: POST JSON {description, price, additional}
+        alt Некоректний JSON або поля
+            Server->>Controller: invalidRequest(message)
+            Controller->>View: forCreate(INVALID)
+            View-->>Controller: HttpResponse(400)
+            Controller-->>Server: HttpResponse
+            Server-->>Page: HTTP 400 JSON
+        else Коректні поля
+            Server->>Controller: create(body)
+            Controller->>RepairTask: new RepairTask(description, price, additional)
+            Controller->>WorkOrder: createTask(task)
+            RepairTask-->>WorkOrder: задача з taskId
+            alt Модель дозволяє і save успішний
+                WorkOrder->>Repository: save(this)
+                Repository->>SQLite: save(WorkOrder)
+                SQLite->>DB: транзакція для work_orders / repair_tasks / spare_parts
+                DB-->>SQLite: commit
+                SQLite-->>Repository: успіх
+                Repository-->>WorkOrder: успіх
+                WorkOrder-->>Controller: SUCCESS_CREATED
+                Controller->>View: forCreate(OperationResult)
+                View-->>Controller: HttpResponse(201)
+                Controller-->>Server: HttpResponse
+                Server-->>Page: HTTP 201 JSON
+                Page-->>User: показати успіх
+            else Відмова моделі або помилка збереження
+                WorkOrder-->>Controller: INVALID / CONFLICT
+                Controller->>View: forCreate(OperationResult)
+                View-->>Controller: HttpResponse(400/409)
+                Controller-->>Server: HttpResponse
+                Server-->>Page: HTTP 400/409 JSON
+                Page-->>User: показати відмову
+            end
+        end
     end
 
     rect rgb(255,248,240)
-        note over WorkOrder,SQLite: Атомарне збереження
-        Main->>WorkOrder: save()
-        WorkOrder->>Repository: save(this)
-        Repository->>SQLite: setAutoCommit(false)
-        SQLite->>SQLite: PRAGMA foreign_keys = ON
-        SQLite->>SQLite: upsert work_orders
-        SQLite->>SQLite: upsert repair_tasks
-        SQLite->>SQLite: upsert spare_parts
-        SQLite->>SQLite: видалити застарілі repair_tasks/spare_parts поза поточною композицією
-        alt Повний успіх
-            SQLite-->>Repository: commit
-        else Помилка SQL
-            SQLite-->>Repository: rollback
-            Repository-->>WorkOrder: IllegalStateException
+        note over User,DB: PUT /api/autoservice/{taskId}
+        User->>Page: натиснути «Змінити»
+        Page->>Server: PUT JSON {description, price}
+        Server->>Controller: update(taskId, body)
+        Controller->>RepairTask: new RepairTask(description, price)
+        Controller->>WorkOrder: updateTask(taskId, task)
+        alt Задачу не знайдено
+            WorkOrder-->>Controller: NOT_FOUND
+        else Задачу завершено або редагування заборонено
+            WorkOrder-->>Controller: CONFLICT
+        else Некоректні дані
+            WorkOrder-->>Controller: INVALID
+        else Модель дозволяє редагування
+            WorkOrder->>Repository: save(this)
+            Repository->>SQLite: save(WorkOrder)
+            SQLite->>DB: UPDATE repair_tasks у транзакції
+            alt SQLite успішний
+                DB-->>SQLite: commit
+                WorkOrder-->>Controller: SUCCESS
+                Controller->>View: forUpdate(OperationResult)
+                View-->>Controller: HttpResponse(200)
+                Controller-->>Server: HttpResponse
+                Server-->>Page: HTTP 200 JSON
+            else SQLite відмовив
+                DB-->>SQLite: SQL помилка
+                SQLite->>DB: rollback
+                SQLite-->>Repository: IllegalStateException
+                Repository-->>WorkOrder: відмова
+                WorkOrder->>WorkOrder: відновити попередню задачу
+                WorkOrder-->>Controller: CONFLICT
+                Controller->>View: forUpdate(OperationResult)
+                View-->>Controller: HttpResponse(409)
+                Controller-->>Server: HttpResponse
+                Server-->>Page: HTTP 409 JSON
+            end
         end
-        Repository-->>WorkOrder: результат save
-        WorkOrder-->>Main: підтверджене збереження
+        Page-->>User: показати успіх або відмову
     end
 
-    Owner->>Receptionist: requestDiagnostic(Owner, Car, reason, desiredTime)
-    alt Дані повні й слот вільний
-        Receptionist->>Receptionist: confirmedAppointments.put(slot, appointment)
-        Receptionist->>WorkOrder: tryTransition(APPOINTMENT_CONFIRMED)
-        Receptionist->>Receptionist: перевірити mapping і належність слота
-        Receptionist->>Receptionist: acceptCar(order)
-        Receptionist->>WorkOrder: tryTransition(DIAGNOSTICS)
-        Receptionist->>WorkOrder: tryTransition(ESTIMATE_PREPARED)
-        Receptionist->>Estimate: calculateTotal(baseTasks, parts)
-    else Неповні дані або зайнятий слот
-        Receptionist-->>Owner: відмова без зміни стану
+    rect rgb(255,240,240)
+        note over User,DB: DELETE /api/autoservice/{taskId}
+        User->>Page: натиснути «Видалити» і підтвердити
+        Page->>Server: DELETE /api/autoservice/{taskId}
+        Server->>Controller: delete(taskId)
+        Controller->>WorkOrder: deleteTask(taskId)
+        alt Задачу не знайдено
+            WorkOrder-->>Controller: NOT_FOUND
+        else Задачу завершено або видалення заборонено
+            WorkOrder-->>Controller: CONFLICT
+        else Модель дозволяє видалення
+            WorkOrder->>WorkOrder: remove(task), recalculateEstimate()
+            WorkOrder->>Repository: save(this)
+            Repository->>SQLite: save(WorkOrder)
+            SQLite->>DB: видалити stale repair_tasks у транзакції
+            alt SQLite успішний
+                DB-->>SQLite: commit
+                WorkOrder-->>Controller: SUCCESS
+                Controller->>View: forDelete(OperationResult)
+                View-->>Controller: HttpResponse(200)
+                Controller-->>Server: HttpResponse
+                Server-->>Page: HTTP 200 JSON
+            else SQLite відмовив
+                DB-->>SQLite: SQL помилка
+                SQLite->>DB: rollback
+                SQLite-->>Repository: IllegalStateException
+                Repository-->>WorkOrder: відмова
+                WorkOrder->>WorkOrder: повернути задачу
+                WorkOrder-->>Controller: CONFLICT
+                Controller->>View: forDelete(OperationResult)
+                View-->>Controller: HttpResponse(409)
+                Controller-->>Server: HttpResponse
+                Server-->>Page: HTTP 409 JSON
+            end
+        end
+        Page-->>User: показати успіх або відмову
     end
-
-    Mechanic->>WorkOrder: canAddSparePart()
-    alt Поточний стан дозволяє реєстрацію
-        Mechanic->>Supply: supply(part)
-    else Поточний стан забороняє реєстрацію
-        Mechanic-->>Mechanic: відмова до виклику постачання
-    end
-    alt Постачання успішне й стан дозволяє реєстрацію
-        Supply-->>Mechanic: true
-        Mechanic->>WorkOrder: addSparePart(part)
-        WorkOrder->>Estimate: calculateTotal(tasks, parts)
-    else Постачання відхилене
-        Supply-->>Mechanic: false
-        Mechanic-->>Mechanic: відмова без мутацій
-    end
-
-    Mechanic->>WorkOrder: proposeAdditionalTask(task)
-    WorkOrder->>WorkOrder: tryTransition(APPROVAL_PENDING)
-    alt Власник погоджує
-        Owner->>WorkOrder: approveTask(order, task)
-        WorkOrder->>WorkOrder: tryTransition(APPROVED)
-    else Власник відхиляє
-        Owner->>WorkOrder: rejectTask(order, task)
-        WorkOrder->>WorkOrder: tryTransition(REJECTED)
-    else Дедлайн минув
-        WorkOrder->>WorkOrder: tryTransition(DEADLINE_EXPIRED)
-    end
-
-    WorkOrder->>WorkOrder: tryTransition(WORK_IN_PROGRESS)
-    Mechanic->>WorkOrder: completeAllApproved()
-    WorkOrder-->>Mechanic: статус COMPLETED або відмова
-    Main->>Repository: findAll()
-    Repository->>SQLite: SQL читання
-    SQLite-->>Repository: повні графи
-
-    actor Browser as Користувач
-    participant Javalin as JavalinWebServer
-    participant Controller as AutoServiceController
-    participant View as AutoServiceWebView
-
-    Browser->>Javalin: GET /api/autoservice
-    Javalin->>Controller: list()
-    Controller->>WorkOrder: listTasks()
-    WorkOrder-->>Controller: OperationResult
-    Controller-->>Javalin: OperationResult
-    Javalin->>View: forList(result)
-    View-->>Javalin: HTTP 200 + JSON
-    Javalin-->>Browser: tasks

@@ -1,291 +1,263 @@
 classDiagram
-    class AbstractModule {
-        <<Guice>>
-        #configure()* void
+    namespace model {
+        class IWorkOrderRepository {
+            <<interface>>
+            +save(workOrder : WorkOrder) void
+            +findById(orderId : String) Optional~WorkOrder~
+            +findAll() List~WorkOrder~
+        }
+
+        class WorkOrder {
+            -String orderId
+            -WorkOrderStatus status
+            -IWorkOrderRepository repository
+            -List~RepairTask~ tasks
+            -List~SparePart~ parts
+            -Estimate estimate
+            -boolean additionalTaskProposed
+            +@Inject WorkOrder(repository : IWorkOrderRepository)
+            +getOrderId() String
+            +setOrderId(orderId : String) void
+            +save() void
+            +getStatus() WorkOrderStatus
+            +getTasks() List~RepairTask~
+            +getSpareParts() List~SparePart~
+            +getEstimate() Estimate
+            +restoreStatus(status : WorkOrderStatus) void
+            +restoreRepairTask(task : RepairTask) void
+            +restoreSparePart(part : SparePart) void
+            +initialize() void
+            +setAdditionalTaskProposed(value : boolean) void
+            +isAdditionalTaskProposed() boolean
+            +listTasks() OperationResult
+            +createTask(description : String, price : BigDecimal, additional : boolean) OperationResult
+            +createTask(task : RepairTask) OperationResult
+            +updateTask(taskId : String, description : String, price : BigDecimal) OperationResult
+            +updateTask(taskId : String, task : RepairTask) OperationResult
+            +deleteTask(taskId : String) OperationResult
+            +findTask(taskId : String) RepairTask
+            +addTask(task : RepairTask) boolean
+            +addAdditionalTask(task : RepairTask) boolean
+            +addSparePart(part : SparePart) boolean
+            +canAddTask() boolean
+            +canAddSparePart() boolean
+            +proposeAdditionalTask(task : RepairTask) boolean
+            +recalculateEstimate() void
+            +tryTransition(target : WorkOrderStatus, action : String) boolean
+            +allApprovedTasksCompleted() boolean
+            +completeAllApproved() boolean
+            +cancel() boolean
+            +suspend() boolean
+            +resume() boolean
+        }
+
+        class RepairTask {
+            <<enum ApprovalStatus>>
+            PENDING
+            APPROVED
+            REJECTED
+            DEADLINE_EXPIRED
+            -final String taskId
+            -String description
+            -BigDecimal price
+            -final boolean additional
+            -ApprovalStatus approvalStatus
+            -boolean completed
+            +RepairTask(description : String, price : BigDecimal)
+            +RepairTask(description : String, price : BigDecimal, additional : boolean)
+            +RepairTask(taskId : String, description : String, price : BigDecimal, additional : boolean)
+            +getTaskId() String
+            +getDescription() String
+            +getPrice() BigDecimal
+            +isAdditional() boolean
+            +getApprovalStatus() ApprovalStatus
+            +setApprovalStatus(status : ApprovalStatus) void
+            +approve() boolean
+            +reject() boolean
+            +expireDeadline() boolean
+            +setCompleted(completed : boolean) void
+            +isCompleted() boolean
+        }
+
+        class OperationResult {
+            -boolean ok
+            -String message
+            -RepairTask task
+            -List~RepairTask~ tasks
+            -StatusKind statusKind
+            +OperationResult(ok : boolean, message : String, task : RepairTask, tasks : List~RepairTask~, statusKind : StatusKind)
+            +isOk() boolean
+            +getMessage() String
+            +getTask() RepairTask
+            +getTasks() List~RepairTask~
+            +getStatusKind() StatusKind
+        }
+
+        class StatusKind {
+            <<enumeration>>
+            SUCCESS_CREATED
+            SUCCESS
+            INVALID
+            NOT_FOUND
+            CONFLICT
+        }
+
+        class WorkOrderStatus {
+            <<enumeration>>
+            APPOINTMENT_REQUESTED
+            APPOINTMENT_CONFIRMED
+            DIAGNOSTICS
+            ESTIMATE_PREPARED
+            APPROVAL_PENDING
+            APPROVED
+            REJECTED
+            DEADLINE_EXPIRED
+            WORK_IN_PROGRESS
+            UNFINISHED
+            COMPLETED
+            APPOINTMENT_CANCELLED
+            CANCELLED
+        }
+
+        class SparePart {
+            -final String name
+            -final BigDecimal price
+            -final int quantity
+            +SparePart(name : String, price : BigDecimal, quantity : int)
+            +getName() String
+            +getPrice() BigDecimal
+            +getQuantity() int
+            +getPartPrice() BigDecimal
+        }
+
+        class Estimate {
+            -final String estimateId
+            -BigDecimal total
+            +Estimate(estimateId : String)
+            +static normalizeMoney(value : BigDecimal) BigDecimal
+            +calculateTotal(tasks : List~RepairTask~, parts : List~SparePart~) BigDecimal
+            +calculateTotal() BigDecimal
+            +getTotal() BigDecimal
+            +getEstimateId() String
+        }
     }
 
-    class Injector {
-        <<Guice>>
-        +getInstance(type : Class~T~) T
+    namespace view {
+        class AutoServiceWebView {
+            +HttpResponse forList(result : WorkOrder.OperationResult)
+            +HttpResponse forCreate(result : WorkOrder.OperationResult)
+            +HttpResponse forUpdate(result : WorkOrder.OperationResult)
+            +HttpResponse forDelete(result : WorkOrder.OperationResult)
+            +taskMap(task : RepairTask) Map
+        }
+
+        class HttpResponse {
+            -final int status
+            -final Map body
+            +HttpResponse(status : int, body : Map)
+            +getStatus() int
+            +getBody() Map
+        }
     }
 
-    class Connection {
-        <<java.sql>>
+    namespace controller {
+        class AutoServiceController {
+            -final WorkOrder workOrder
+            -final AutoServiceWebView view
+            +AutoServiceController(workOrder : WorkOrder, view : AutoServiceWebView)
+            +list() HttpResponse
+            +create(body : Map) HttpResponse
+            +update(id : String, body : Map) HttpResponse
+            +delete(id : String) HttpResponse
+            +invalidRequest(message : String) HttpResponse
+        }
     }
 
-    class IWorkOrderRepository {
-        <<interface>>
-        +save(workOrder : WorkOrder) void
-        +findById(orderId : String) Optional~WorkOrder~
-        +findAll() List~WorkOrder~
+    namespace infrastructure {
+        class Connection {
+            <<java.sql>>
+        }
+
+        class AbstractModule {
+            <<com.google.inject>>
+        }
+
+        class Guice {
+            <<com.google.inject>>
+        }
+
+        class WebServer {
+            <<interface>>
+            +start(controller : AutoServiceController, port : int) void
+            +stop() void
+        }
+
+        class JavalinWebServer {
+            -Javalin app
+            +@Inject JavalinWebServer()
+            +getApp() Javalin
+            +start(controller : AutoServiceController, port : int) void
+            +stop() void
+        }
+
+        class SqliteWorkOrderRepository {
+            -final Connection connection
+            -boolean failNextRepairTaskInsert
+            +@Inject SqliteWorkOrderRepository(connection : Connection)
+            +save(workOrder : WorkOrder) void
+            +findById(orderId : String) Optional~WorkOrder~
+            +findAll() List~WorkOrder~
+            -createSchema() void
+            -upsertRepairTasks(workOrder : WorkOrder) void
+            -upsertSpareParts(workOrder : WorkOrder) void
+            -loadRepairTasks(order : WorkOrder) void
+            -loadSpareParts(order : WorkOrder) void
+        }
+
+        class AutoServiceModule {
+            -final Path databasePath
+            +AutoServiceModule()
+            +AutoServiceModule(databasePath : Path)
+            #configure() void
+            +@Provides provideConnection() Connection
+        }
+
+        class Main {
+            +static main(args : String[]) void
+        }
     }
 
-    class SqliteWorkOrderRepository {
-        -final Connection connection
-        -boolean failNextRepairTaskInsert
-        +@Inject SqliteWorkOrderRepository(connection : Connection)
-        -createSchema() void
-        +save(workOrder : WorkOrder) void
-        +findById(orderId : String) Optional~WorkOrder~
-        +findAll() List~WorkOrder~
-        -upsertRepairTasks(workOrder : WorkOrder) void
-        -upsertSpareParts(workOrder : WorkOrder) void
-        -loadRepairTasks(order : WorkOrder) void
-        -loadSpareParts(order : WorkOrder) void
-    }
-
-    class AutoServiceModule {
-        +configure() void
-        +@Provides provideConnection() Connection
-    }
-
-    class Person {
-        <<abstract>>
-        #final String fullName
-        #Person(fullName : String)
-        +final getFullName() String
-        +getRole()* String
-    }
-
-    class IOrderProcessor {
-        <<interface>>
-        +processOrder(order : WorkOrder) void
-    }
-
-    class CarOwner {
-        -final String ownerId
-        -Car car
-        +CarOwner(fullName : String, ownerId : String)
-        +CarOwner(fullName : String, ownerId : String, car : Car)
-        +getOwnerId() String
-        +getCar() Car
-        +setCar(car : Car) void
-        +approveTask(order : WorkOrder, task : RepairTask) boolean
-        +rejectTask(order : WorkOrder, task : RepairTask) boolean
-        +getRole() String
-        +processOrder(order : WorkOrder) void
-    }
-
-    class Receptionist {
-        -final String employeeId
-        -final Set~String~ confirmedSlots
-        -final Map~String, Appointment~ confirmedAppointments
-        +Receptionist(fullName : String, employeeId : String)
-        +getEmployeeId() String
-        +isSlotAvailable(desiredTime : String) boolean
-        +confirmAppointment(appointment : Appointment) boolean
-        +requestDiagnostic(owner : CarOwner, car : Car, reason : String, desiredTime : String) boolean
-        +createWorkOrder(appointment : Appointment) WorkOrder
-        +acceptCar(order : WorkOrder) boolean
-        +prepareEstimate(order : WorkOrder) boolean
-        +cancelAppointment(order : WorkOrder, desiredTime : String) void
-        +getRole() String
-        +processOrder(order : WorkOrder) void
-    }
-
-    class Mechanic {
-        -final String employeeId
-        -PartsSupplyService partsSupplyService
-        +Mechanic(fullName : String, employeeId : String)
-        +Mechanic(fullName : String, employeeId : String, partsSupplyService : PartsSupplyService)
-        +setPartsSupplyService(partsSupplyService : PartsSupplyService) void
-        +registerSparePart(order : WorkOrder, part : SparePart) boolean
-        +completeApprovedWork(order : WorkOrder) void
-        +getEmployeeId() String
-        +getRole() String
-        +processOrder(order : WorkOrder) void
-    }
-
-    class Car {
-        -final String make
-        -final String model
-        -final String registrationNumber
-        +Car(make : String, model : String, registrationNumber : String)
-        +getMake() String
-        +getModel() String
-        +getRegistrationNumber() String
-    }
-
-    class Appointment {
-        -final CarOwner owner
-        -final Car car
-        -final String reason
-        -final String desiredTime
-        +Appointment(owner : CarOwner, car : Car, reason : String, desiredTime : String)
-        +isComplete() boolean
-        +getOwner() CarOwner
-        +getCar() Car
-        +getReason() String
-        +getDesiredTime() String
-    }
-
-    class WorkOrder {
-        -String orderId
-        -WorkOrderStatus status
-        -final IWorkOrderRepository repository
-        -final List~RepairTask~ tasks
-        -final List~SparePart~ parts
-        -final Estimate estimate
-        -boolean additionalTaskProposed
-        +@Inject WorkOrder(repository : IWorkOrderRepository)
-        +setOrderId(orderId : String) void
-        +save() void
-        +getOrderId() String
-        +getStatus() WorkOrderStatus
-        +getTasks() List~RepairTask~
-        +getSpareParts() List~SparePart~
-        +getEstimate() Estimate
-        +restoreStatus(status : WorkOrderStatus) void
-        +restoreRepairTask(task : RepairTask) void
-        +restoreSparePart(part : SparePart) void
-        +addTask(task : RepairTask) boolean
-        +addAdditionalTask(task : RepairTask) boolean
-        +addSparePart(part : SparePart) boolean
-        +canAddTask() boolean
-        +canAddSparePart() boolean
-        +proposeAdditionalTask(task : RepairTask) boolean
-        +recalculateEstimate() void
-        +tryTransition(target : WorkOrderStatus, action : String) boolean
-        +allApprovedTasksCompleted() boolean
-        +completeAllApproved() boolean
-        +cancel() boolean
-        +suspend() boolean
-        +resume() boolean
-    }
-
-    class WorkOrderStatus {
-        <<enumeration>>
-        APPOINTMENT_REQUESTED
-        APPOINTMENT_CONFIRMED
-        DIAGNOSTICS
-        ESTIMATE_PREPARED
-        APPROVAL_PENDING
-        APPROVED
-        REJECTED
-        DEADLINE_EXPIRED
-        WORK_IN_PROGRESS
-        UNFINISHED
-        COMPLETED
-        APPOINTMENT_CANCELLED
-        CANCELLED
-    }
-
-    class RepairTask {
-        <<enum ApprovalStatus>>
-        PENDING
-        APPROVED
-        REJECTED
-        DEADLINE_EXPIRED
-        -final String description
-        -final BigDecimal price
-        -final boolean additional
-        -ApprovalStatus approvalStatus
-        -boolean completed
-        +RepairTask(description : String, price : BigDecimal)
-        +RepairTask(description : String, price : BigDecimal, additional : boolean)
-        +getDescription() String
-        +getPrice() BigDecimal
-        +isAdditional() boolean
-        +getApprovalStatus() ApprovalStatus
-        +setApprovalStatus(status : ApprovalStatus) void
-        +approve() boolean
-        +reject() boolean
-        +expireDeadline() boolean
-        +setCompleted(completed : boolean) void
-        +isCompleted() boolean
-    }
-
-    class SparePart {
-        -final String name
-        -final BigDecimal price
-        -final int quantity
-        +SparePart(name : String, price : BigDecimal, quantity : int)
-        +getName() String
-        +getPrice() BigDecimal
-        +getQuantity() int
-        +getPartPrice() BigDecimal
-    }
-
-    class Estimate {
-        -final String estimateId
-        -BigDecimal total
-        +Estimate(estimateId : String)
-        +static normalizeMoney(value : BigDecimal) BigDecimal
-        +calculateTotal(tasks : List~RepairTask~, parts : List~SparePart~) BigDecimal
-        +calculateTotal() BigDecimal
-        +getTotal() BigDecimal
-        +getEstimateId() String
-    }
-
-    class PartsSupplyService {
-        -boolean available
-        +PartsSupplyService()
-        +PartsSupplyService(available : boolean)
-        +setAvailable(available : boolean) void
-        +supply(part : SparePart) boolean
-    }
-
-    class Main {
-        +static main(args : String[]) void
-    }
-
-    Person <|-- CarOwner
-    Person <|-- Receptionist
-    Person <|-- Mechanic
-    IOrderProcessor <|.. CarOwner
-    IOrderProcessor <|.. Receptionist
-    IOrderProcessor <|.. Mechanic
-    CarOwner "1" o-- "0..1" Car : володіє
-    Appointment "1" --> "1" CarOwner : owner
-    Appointment "1" --> "1" Car : car
-    Receptionist "1" --> "0..*" Appointment : підтверджує
-    Receptionist ..> Injector : створює через
-    Receptionist ..> WorkOrder : створює
-    Receptionist ..> Car : приймає
-    WorkOrder "1" *-- "0..*" RepairTask : містить
-    WorkOrder "1" *-- "0..*" SparePart : облік запчастин
-    WorkOrder "1" *-- "1" Estimate : має кошторис
-    WorkOrder --> WorkOrderStatus : status
     WorkOrder --> IWorkOrderRepository : Constructor Injection
+    WorkOrder "1" *-- "0..*" RepairTask : tasks
+    WorkOrder "1" *-- "0..*" SparePart : parts
+    WorkOrder "1" *-- "1" Estimate : estimate
+    WorkOrder --> WorkOrderStatus : status
+    WorkOrder ..> OperationResult : створює
+    OperationResult --> StatusKind
+    OperationResult --> RepairTask
+    RepairTask --> RepairTask
+    Estimate ..> RepairTask : рахує
+    Estimate ..> SparePart : рахує
+
+    AutoServiceController --> WorkOrder : працює з
+    AutoServiceController ..> RepairTask : створює для CRUD
+    AutoServiceController --> AutoServiceWebView : передає OperationResult
+    AutoServiceWebView ..> WorkOrder : OperationResult
+    AutoServiceWebView ..> HttpResponse : створює
+    JavalinWebServer ..> AutoServiceController : start(controller, port)
+    WebServer <|.. JavalinWebServer : реалізує
+
     IWorkOrderRepository <|.. SqliteWorkOrderRepository : реалізує
     SqliteWorkOrderRepository --> Connection : використовує
     AutoServiceModule --|> AbstractModule : extends
-    AutoServiceModule ..> IWorkOrderRepository : прив’язує
-    AutoServiceModule ..> SqliteWorkOrderRepository : прив’язує реалізацію
-    AutoServiceModule ..> Connection : @Provides
-    Estimate ..> RepairTask : враховує базові й погоджені
-    Estimate ..> SparePart : враховує
-    Mechanic o-- PartsSupplyService : впроваджує
-    Mechanic ..> SparePart : реєструє
-    Mechanic ..> RepairTask : позначає виконаними
-    CarOwner ..> RepairTask : погоджує або відхиляє
-    Main ..> Injector : створює контейнер
-    Main ..> AutoServiceModule : передає модуль
-    Main ..> WebServer : запускає порт 8080
-    class WebServer {
-        <<interface>>
-        +start(port : int) void
-        +stop() void
-    }
-    class JavalinWebServer {
-        +JavalinWebServer(controller : AutoServiceController, view : AutoServiceWebView)
-        +start(port : int) void
-        +stop() void
-    }
-    class AutoServiceController {
-        +AutoServiceController(workOrder : WorkOrder, repository : IWorkOrderRepository)
-        +list() OperationResult
-        +create(body : Map) OperationResult
-        +update(id : String, body : Map) OperationResult
-        +delete(id : String) OperationResult
-    }
-    class AutoServiceWebView {
-        +forList(result : OperationResult) HttpResponse
-        +forCreate(result : OperationResult) HttpResponse
-        +forUpdate(result : OperationResult) HttpResponse
-        +forDelete(result : OperationResult) HttpResponse
-    }
-    WebServer <|.. JavalinWebServer
-    JavalinWebServer --> AutoServiceController
-    JavalinWebServer --> AutoServiceWebView
-    AutoServiceController --> WorkOrder
+    AutoServiceModule ..> IWorkOrderRepository : bind
+    AutoServiceModule ..> SqliteWorkOrderRepository : to
+    AutoServiceModule ..> WebServer : bind
+    AutoServiceModule ..> JavalinWebServer : to
+    AutoServiceModule ..> Connection : @Provides data/autoservice.db
+    Main ..> Guice : createInjector
+    Main ..> AutoServiceModule
+    Main ..> WorkOrder : Injector.getInstance / initialize
+    Main ..> AutoServiceWebView : створює
+    Main ..> AutoServiceController : створює
+    Main ..> WebServer : Injector.getInstance / start(controller, 8080)

@@ -26,11 +26,20 @@ class WebServerIntegrationTests {
                 tempDir.resolve("autoservice.db")));
     }
 
+    private JavalinWebServer startServer(Injector injector, int port) {
+        WorkOrder order = injector.getInstance(WorkOrder.class);
+        order.initialize();
+        AutoServiceController controller =
+                new AutoServiceController(order, new AutoServiceWebView());
+        JavalinWebServer server = injector.getInstance(JavalinWebServer.class);
+        server.start(controller, port);
+        return server;
+    }
+
     @Test
     void allFourRoutesReturnEndToEndJsonContracts() throws Exception {
         Injector injector = newInjector();
-        JavalinWebServer server = injector.getInstance(JavalinWebServer.class);
-        server.start(0);
+        JavalinWebServer server = startServer(injector, 0);
         int port = server.getApp().port();
         String base = "http://localhost:" + port + "/api/autoservice";
 
@@ -61,6 +70,10 @@ class WebServerIntegrationTests {
                     "{\"description\":\"\",\"price\":\"-1\",\"additional\":false}");
             assertEquals(400, invalid.statusCode());
 
+            HttpResponse<String> invalidJson = request("POST", base, "{invalid");
+            assertEquals(400, invalidJson.statusCode());
+            assertFalse(mapper.readTree(invalidJson.body()).get("ok").asBoolean());
+
             HttpResponse<String> negativePrice = request("POST", base,
                     "{\"description\":\"Робота з від’ємною ціною\",\"price\":\"-1\",\"additional\":false}");
             assertEquals(400, negativePrice.statusCode());
@@ -71,6 +84,11 @@ class WebServerIntegrationTests {
 
             HttpResponse<String> delete = request("DELETE", base + "/" + taskId, null);
             assertEquals(200, delete.statusCode());
+
+            HttpResponse<String> additional = request("POST", base,
+                    "{\"description\":\"Додаткова робота\",\"price\":\"20\",\"additional\":true}");
+            assertEquals(201, additional.statusCode());
+            assertTrue(mapper.readTree(additional.body()).at("/task/additional").asBoolean());
         } finally {
             server.stop();
         }
@@ -91,7 +109,9 @@ class WebServerIntegrationTests {
 
         Injector second = newInjector();
         IWorkOrderRepository restartedRepository = second.getInstance(IWorkOrderRepository.class);
-        WorkOrder restarted = restartedRepository.findById("WO-DEMO").orElseThrow();
+        WorkOrder restarted = second.getInstance(WorkOrder.class);
+        restarted.initialize();
+        restarted.initialize();
         RepairTask restored = restarted.findTask(taskId);
         assertNotNull(restored);
         assertEquals(taskId, restored.getTaskId());
@@ -183,8 +203,7 @@ class WebServerIntegrationTests {
     @Test
     void quickstartFlowPassesEmptyCrudAndRestartChecks() throws Exception {
         Injector first = newInjector();
-        JavalinWebServer server = first.getInstance(JavalinWebServer.class);
-        server.start(0);
+        JavalinWebServer server = startServer(first, 0);
         int port = server.getApp().port();
         String base = "http://localhost:" + port + "/api/autoservice";
 
@@ -204,16 +223,15 @@ class WebServerIntegrationTests {
 
             server.stop();
             Injector restarted = newInjector();
-            WorkOrder persistedOrder = restarted.getInstance(IWorkOrderRepository.class)
-                    .findById("WO-DEMO").orElseThrow();
+            WorkOrder persistedOrder = restarted.getInstance(WorkOrder.class);
+            persistedOrder.initialize();
             RepairTask persistedTask = persistedOrder.findTask(taskId);
             assertNotNull(persistedTask);
             assertEquals(taskId, persistedTask.getTaskId());
             assertEquals("Швидка перевірка оновлена", persistedTask.getDescription());
             assertEquals(new BigDecimal("50.00"), persistedTask.getPrice());
 
-            JavalinWebServer restartedServer = restarted.getInstance(JavalinWebServer.class);
-            restartedServer.start(port);
+            JavalinWebServer restartedServer = startServer(restarted, port);
             try {
                 HttpResponse<String> persisted = request("GET", base, null);
                 assertEquals(200, persisted.statusCode());
