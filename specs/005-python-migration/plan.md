@@ -24,7 +24,7 @@ Python-план передбачає мінімальний одномодуль
 
 **Project Type**: Одномодульний локальний вебзастосунок за MVC
 
-**Performance Goals**: Невеликий локальний список робіт; типова CRUD-операція менше 200 мс
+**Performance Goals**: Невеликий локальний список робіт; кожна типова CRUD-операція має завершуватися менше ніж за 200 мс у локальному Linux-середовищі. Критерій перевірки: медіана 100 вимірювань на тимчасовій SQLite-базі для GET/POST/PUT/DELETE не перевищує 200 мс.
 
 **Constraints**: Без зовнішньої БД або контейнерів; робоча база не змінюється тестами; несумісна схема не мігрується автоматично
 
@@ -82,6 +82,8 @@ app/
 │   ├── work_order_status.py
 │   ├── operation_result.py
 │   └── work_order_repository.py
+│   ├── spare_part.py
+│   └── estimate.py
 ├── controller/
 │   ├── __init__.py
 │   └── auto_service_controller.py
@@ -105,6 +107,10 @@ data/
 tests/
 ├── unit/
 │   ├── test_repair_task.py
+│   ├── test_spare_part_estimate.py
+│   ├── test_architecture.py
+│   ├── test_legacy_java_archive.py
+│   ├── test_behavior_mapping.py
 │   └── test_state_transitions.py
 ├── model/
 │   └── test_work_order_operations.py
@@ -112,6 +118,8 @@ tests/
 │   └── test_sqlite_repository.py
 ├── contract/
 │   └── test_http_contract.py
+├── performance/
+│   └── test_crud_latency.py
 └── conftest.py
 ```
 
