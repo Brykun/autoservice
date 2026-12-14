@@ -1,11 +1,37 @@
 package ua.autoservice;
 
 import com.google.inject.Inject;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
 public class WorkOrder {
+    public enum StatusKind { SUCCESS_CREATED, SUCCESS, INVALID, NOT_FOUND, CONFLICT }
+
+    public static class OperationResult {
+        private final boolean ok;
+        private final String message;
+        private final RepairTask task;
+        private final List<RepairTask> tasks;
+        private final StatusKind statusKind;
+
+        public OperationResult(boolean ok, String message, RepairTask task,
+                               List<RepairTask> tasks, StatusKind statusKind) {
+            this.ok = ok;
+            this.message = message;
+            this.task = task;
+            this.tasks = tasks == null ? null : Collections.unmodifiableList(new ArrayList<>(tasks));
+            this.statusKind = statusKind;
+        }
+
+        public boolean isOk() { return ok; }
+        public String getMessage() { return message; }
+        public RepairTask getTask() { return task; }
+        public List<RepairTask> getTasks() { return tasks; }
+        public StatusKind getStatusKind() { return statusKind; }
+    }
+
     private String orderId;
     private WorkOrderStatus status;
     private final IWorkOrderRepository repository;
@@ -18,7 +44,7 @@ public class WorkOrder {
     public WorkOrder(IWorkOrderRepository repository) {
         this.repository = repository;
         this.orderId = "WO-DEMO";
-        this.status = WorkOrderStatus.APPOINTMENT_REQUESTED;
+        this.status = WorkOrderStatus.ESTIMATE_PREPARED;
         this.estimate = new Estimate("EST-" + orderId);
     }
 
@@ -54,6 +80,134 @@ public class WorkOrder {
         this.additionalTaskProposed = additionalTaskProposed;
     }
     public boolean isAdditionalTaskProposed() { return additionalTaskProposed; }
+
+    public OperationResult listTasks() {
+        return new OperationResult(true, "Список ремонтних робіт завантажено",
+                null, tasks, StatusKind.SUCCESS);
+    }
+
+    public OperationResult createTask(String description, BigDecimal price, boolean additional) {
+        int previousTaskCount = tasks.size();
+        WorkOrderStatus previousStatus = status;
+        boolean previousAdditionalTaskProposed = additionalTaskProposed;
+        try {
+            RepairTask task = new RepairTask(description, price, additional);
+            boolean added;
+            if (additional) {
+                added = proposeAdditionalTask(task);
+            } else {
+                added = addTask(task);
+            }
+            if (!added) {
+                return new OperationResult(false, "Додавання роботи заборонено поточним станом замовлення",
+                        null, null, StatusKind.CONFLICT);
+            }
+            save();
+            return new OperationResult(true, "Ремонтну роботу успішно додано",
+                    task, null, StatusKind.SUCCESS_CREATED);
+        } catch (IllegalArgumentException exception) {
+            return new OperationResult(false, exception.getMessage(), null, null, StatusKind.INVALID);
+        } catch (RuntimeException exception) {
+            while (tasks.size() > previousTaskCount) {
+                tasks.remove(tasks.size() - 1);
+            }
+            status = previousStatus;
+            additionalTaskProposed = previousAdditionalTaskProposed;
+            recalculateEstimate();
+            return new OperationResult(false, "Не вдалося зберегти ремонтну роботу",
+                    null, null, StatusKind.CONFLICT);
+        }
+    }
+
+    public OperationResult updateTask(String taskId, String description, BigDecimal price) {
+        RepairTask existing = findTask(taskId);
+        if (existing == null) {
+            return new OperationResult(false, "Ремонтну роботу не знайдено",
+                    null, null, StatusKind.NOT_FOUND);
+        }
+        if (existing.isCompleted()) {
+            return new OperationResult(false, "Завершену ремонтну роботу не можна редагувати",
+                    null, null, StatusKind.CONFLICT);
+        }
+        if (!canEditOrDelete()) {
+            return new OperationResult(false, "Редагування роботи заборонено поточним станом замовлення",
+                    null, null, StatusKind.CONFLICT);
+        }
+        try {
+            RepairTask replacement = new RepairTask(existing.getTaskId(), description, price,
+                    existing.isAdditional());
+            replacement.setApprovalStatus(existing.getApprovalStatus());
+            replacement.setCompleted(existing.isCompleted());
+            int index = tasks.indexOf(existing);
+            tasks.set(index, replacement);
+            recalculateEstimate();
+            save();
+            return new OperationResult(true, "Ремонтну роботу успішно оновлено",
+                    replacement, null, StatusKind.SUCCESS);
+        } catch (IllegalArgumentException exception) {
+            return new OperationResult(false, exception.getMessage(), null, null, StatusKind.INVALID);
+        } catch (RuntimeException exception) {
+            return rollbackUpdate(existing, taskId);
+        }
+    }
+
+    private OperationResult rollbackUpdate(RepairTask existing, String taskId) {
+        RepairTask stored = findTask(taskId);
+        if (stored != null) {
+            int index = tasks.indexOf(stored);
+            RepairTask replacement = new RepairTask(existing.getTaskId(), existing.getDescription(),
+                    existing.getPrice(), existing.isAdditional());
+            replacement.setApprovalStatus(existing.getApprovalStatus());
+            replacement.setCompleted(existing.isCompleted());
+            tasks.set(index, replacement);
+            recalculateEstimate();
+        }
+        return new OperationResult(false, "Не вдалося зберегти ремонтну роботу",
+                null, null, StatusKind.CONFLICT);
+    }
+
+    public OperationResult deleteTask(String taskId) {
+        RepairTask existing = findTask(taskId);
+        if (existing == null) {
+            return new OperationResult(false, "Ремонтну роботу не знайдено",
+                    null, null, StatusKind.NOT_FOUND);
+        }
+        if (existing.isCompleted()) {
+            return new OperationResult(false, "Завершену ремонтну роботу не можна видалити",
+                    null, null, StatusKind.CONFLICT);
+        }
+        if (!canEditOrDelete()) {
+            return new OperationResult(false, "Видалення роботи заборонено поточним станом замовлення",
+                    null, null, StatusKind.CONFLICT);
+        }
+        int index = tasks.indexOf(existing);
+        tasks.remove(index);
+        recalculateEstimate();
+        try {
+            save();
+            return new OperationResult(true, "Ремонтну роботу успішно видалено",
+                    existing, null, StatusKind.SUCCESS);
+        } catch (RuntimeException exception) {
+            tasks.add(index, existing);
+            recalculateEstimate();
+            return new OperationResult(false, "Не вдалося видалити ремонтну роботу",
+                    null, null, StatusKind.CONFLICT);
+        }
+    }
+
+    public RepairTask findTask(String taskId) {
+        if (taskId == null) return null;
+        for (RepairTask task : tasks) {
+            if (taskId.equals(task.getTaskId())) return task;
+        }
+        return null;
+    }
+
+    private boolean canEditOrDelete() {
+        return status != WorkOrderStatus.COMPLETED
+                && status != WorkOrderStatus.APPOINTMENT_CANCELLED
+                && status != WorkOrderStatus.CANCELLED;
+    }
 
     public boolean addTask(RepairTask task) {
         if (task == null) return false;

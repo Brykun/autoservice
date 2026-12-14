@@ -18,7 +18,6 @@ rectangle "Інформаційна система «Автосервіс»" {
   usecase "Створити замовлення через Injector" as UC_DI
   usecase "Атомарно зберегти композицію в SQLite" as UC_Save
   usecase "Повторно прочитати замовлення" as UC_Read
-  usecase "Формувати target/autoservice.html" as UC_HTML
   usecase "Перевірити узгодження SQLite і HTML" as UC_Check
 }
 

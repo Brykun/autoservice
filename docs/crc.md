@@ -34,13 +34,7 @@
 
 | Обов’язки | Співвиконавці |
 |---|---|
-| Створює Injector і сценарії ПР2; отримує WorkOrder через injector.getInstance; викликає save, findAll і формування локального HTML. | AutoServiceModule; Injector; Receptionist; IWorkOrderRepository; HtmlReportWriter |
-
-## HtmlReportWriter
-
-| Обов’язки | Співвиконавці |
-|---|---|
-| Повторно читує сутності через IWorkOrderRepository та формує локальну статичну target/autoservice.html. | IWorkOrderRepository; WorkOrder; RepairTask |
+| Створює Injector і запускає локальний MVC-сервер на порту 8080. | AutoServiceModule; Injector; WebServer |
 
 ## Receptionist
 
@@ -108,6 +102,5 @@
 - Додано `AutoServiceModule` з прив’язкою Guice і методом `@Provides` для `java.sql.Connection`.
 - Клас `Task` перейменовано на `RepairTask`; усі атрибути роботи зберігаються і відновлюються через репозиторій.
 - `WorkOrder` отримує репозиторій через позначений `@Inject` конструктор і викликає `save()` для атомарного збереження композиції.
-- Додано локальний `HtmlReportWriter`, який формується лише з даних, повторно прочитаних через репозиторій.
 - Діаграма станів лишає всі 13 станів ПР2; SQL-збереження не замінює та не дублює матрицю переходів.
-- Додано сценарії повторного запуску, ідемпотентного upsert, rollback і узгодження SQLite/HTML/консолі.
+- Додано сценарії повторного запуску, ідемпотентного upsert і rollback у SQLite.

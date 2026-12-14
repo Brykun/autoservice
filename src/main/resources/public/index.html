@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Автосервіс</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main>
+    <h1>Ремонтні роботи</h1>
+    <section class="panel">
+      <form id="task-form">
+        <input id="task-id" type="hidden">
+        <label>Опис <input id="description" type="text" required></label>
+        <label>Ціна <input id="price" type="number" min="0" step="0.01"></label>
+        <label><input id="additional" type="checkbox"> Додаткова робота</label>
+        <button id="submit-button" type="submit">Додати</button>
+        <button id="cancel-edit" type="button" hidden>Скасувати редагування</button>
+      </form>
+      <div id="message" aria-live="polite"></div>
+    </section>
+    <table>
+      <thead>
+        <tr><th>ID</th><th>Опис</th><th>Ціна</th><th>Додаткова</th><th>Погодження</th><th>Завершено</th><th>Дії</th></tr>
+      </thead>
+      <tbody id="tasks"></tbody>
+    </table>
+  </main>
+  <script src="/script.js"></script>
+</body>
+</html>

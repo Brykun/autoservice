@@ -1,0 +1,20 @@
+:root {
+  color: #263238;
+  background: #f4f7fa;
+  font-family: Arial, sans-serif;
+}
+
+body { margin: 0; }
+main { max-width: 1100px; margin: 24px auto; padding: 0 16px; }
+.panel { background: #fff; border: 1px solid #8fa6b8; padding: 16px; }
+form { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+label { display: flex; flex-direction: column; gap: 6px; }
+input { border: 1px solid #7d94a6; padding: 8px; }
+button { border: 1px solid #526d82; background: #e8eff5; color: #263238; padding: 8px 12px; cursor: pointer; }
+button.delete { background: #f1e8e8; border-color: #8a5b5b; }
+table { width: 100%; margin-top: 16px; border-collapse: collapse; background: #fff; }
+th, td { border: 1px solid #8fa6b8; padding: 8px; text-align: left; }
+th { background: #dce7ef; }
+#message { min-height: 24px; margin-top: 12px; }
+.success { color: #1f6b3b; }
+.refusal { color: #9b2c2c; }

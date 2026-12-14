@@ -85,6 +85,7 @@ public class Receptionist extends Person implements IOrderProcessor {
         }
         WorkOrder order = injector.getInstance(WorkOrder.class);
         order.setOrderId(orderId);
+        order.restoreStatus(WorkOrderStatus.APPOINTMENT_REQUESTED);
         return order;
     }
 

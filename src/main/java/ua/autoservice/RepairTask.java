@@ -1,12 +1,14 @@
 package ua.autoservice;
 
 import java.math.BigDecimal;
+import java.util.UUID;
 
 public class RepairTask {
     public enum ApprovalStatus { PENDING, APPROVED, REJECTED, DEADLINE_EXPIRED }
 
-    private final String description;
-    private final BigDecimal price;
+    private final String taskId;
+    private String description;
+    private BigDecimal price;
     private final boolean additional;
     private ApprovalStatus approvalStatus;
     private boolean completed;
@@ -16,12 +18,20 @@ public class RepairTask {
     }
 
     public RepairTask(String description, BigDecimal price, boolean additional) {
+        this("RT-" + UUID.randomUUID(), description, price, additional);
+    }
+
+    public RepairTask(String taskId, String description, BigDecimal price, boolean additional) {
+        if (taskId == null || taskId.trim().isEmpty()) {
+            throw new IllegalArgumentException("Ідентифікатор роботи не може бути порожнім");
+        }
         if (description == null || description.trim().isEmpty()) {
             throw new IllegalArgumentException("Опис роботи не може бути порожнім");
         }
         if (price == null || price.compareTo(BigDecimal.ZERO) < 0) {
             throw new IllegalArgumentException("Ціна роботи не може бути від’ємною");
         }
+        this.taskId = taskId.trim();
         this.description = description.trim();
         this.price = Estimate.normalizeMoney(price);
         this.additional = additional;
@@ -33,6 +43,7 @@ public class RepairTask {
     }
 
     public String getDescription() { return description; }
+    public String getTaskId() { return taskId; }
     public BigDecimal getPrice() { return price; }
     public boolean isAdditional() { return additional; }
     public ApprovalStatus getApprovalStatus() { return approvalStatus; }

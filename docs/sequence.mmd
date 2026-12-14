@@ -3,7 +3,6 @@ sequenceDiagram
     participant Guice as AutoServiceModule / Injector
     participant Repository as IWorkOrderRepository
     participant SQLite as SqliteWorkOrderRepository
-    participant HTML as HtmlReportWriter
     actor Owner as Власник авто
     participant Receptionist as Приймальник
     participant Mechanic as Механік
@@ -93,4 +92,17 @@ sequenceDiagram
     Main->>Repository: findAll()
     Repository->>SQLite: SQL читання
     SQLite-->>Repository: повні графи
-    Main->>HTML: write(target/autoservice.html)
+
+    actor Browser as Користувач
+    participant Javalin as JavalinWebServer
+    participant Controller as AutoServiceController
+    participant View as AutoServiceWebView
+
+    Browser->>Javalin: GET /api/autoservice
+    Javalin->>Controller: list()
+    Controller->>WorkOrder: listTasks()
+    WorkOrder-->>Controller: OperationResult
+    Controller-->>Javalin: OperationResult
+    Javalin->>View: forList(result)
+    View-->>Javalin: HTTP 200 + JSON
+    Javalin-->>Browser: tasks

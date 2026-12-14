@@ -1,0 +1,24 @@
+@startuml
+actor "Користувач" as User
+node "Локальний вебзастосунок" {
+  package "ua.autoservice.controller" {
+    interface "AutoServiceController"
+  }
+  package "ua.autoservice.view" {
+    interface "AutoServiceWebView"
+  }
+  package "ua.autoservice.model" {
+    interface "WorkOrder"
+  }
+  package "ua.autoservice.infrastructure" {
+    interface "WebServer"
+    interface "JavalinWebServer"
+  }
+}
+database "SQLite: target/autoservice.db" as DB
+User --> JavalinWebServer : HTTP/JSON
+JavalinWebServer --> AutoServiceController
+AutoServiceController --> WorkOrder
+AutoServiceController --> AutoServiceWebView
+WorkOrder --> DB : SqliteWorkOrderRepository
+@enduml

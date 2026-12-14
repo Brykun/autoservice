@@ -1,14 +1,14 @@
 # Автосервіс (autoservice)
 
-Навчальний консольний проєкт «Автосервіс» для практичних робіт ПР2 і ПР3.
-Підтримується Java 21, Maven, Google Guice 7 і локальний SQLite.
+Локальний вебзастосунок «Автосервіс» за архітектурою MVC для практичних робіт ПР2–ПР3.
+Підтримуються Java 21, Maven, Google Guice 7, Javalin 6, Jackson і локальний SQLite.
 
 ## Збірка і перевірки
 
 ```sh
 mvn clean package
 mvn test
-mvn -q exec:java -Dexec.mainClass=ua.autoservice.Main
+mvn exec:java
 ```
 
 Повторний запуск виконується тією самою Maven-командою без `mvn clean`.
@@ -16,7 +16,7 @@ mvn -q exec:java -Dexec.mainClass=ua.autoservice.Main
 ## Локальні артефакти
 
 - `target/autoservice.db` — локальна база SQLite.
-- `target/autoservice.html` — статична HTML-сторінка, прочитана через `IWorkOrderRepository`.
+- Вебсторінка доступна на `http://localhost:8080/`.
 - `target/surefire-reports/` — звіти JUnit і Maven Surefire.
 
 Каталог `target/` ігнорувався Git; `pom.xml` налаштовує `exec.mainClass=ua.autoservice.Main`.
@@ -26,6 +26,22 @@ mvn -q exec:java -Dexec.mainClass=ua.autoservice.Main
 `WorkOrder` отримує `IWorkOrderRepository` через Constructor Injection у Google Guice.
 SQL і JDBC містяться лише в `SqliteWorkOrderRepository`; модуль `AutoServiceModule`
 надає з’єднання `jdbc:sqlite:target/autoservice.db`.
+
+## MVC-вебінтерфейс
+
+- `Main` запускає `JavalinWebServer` на порту 8080.
+- `AutoServiceController` координує предметні наміри і не знає Javalin чи SQL.
+- `AutoServiceWebView` перетворює предметні `OperationResult` на JSON і HTTP `200/201/400/404/409`.
+- Статичні файли знаходяться в `src/main/resources/public/`.
+
+Маршрути:
+
+| Метод | Маршрут | Успіх |
+|---|---|---|
+| GET | `/api/autoservice` | 200 |
+| POST | `/api/autoservice` | 201 |
+| PUT | `/api/autoservice/{id}` | 200 |
+| DELETE | `/api/autoservice/{id}` | 200 |
 
 ## UML-діаграми
 

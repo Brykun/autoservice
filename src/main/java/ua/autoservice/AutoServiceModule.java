@@ -11,6 +11,7 @@ public class AutoServiceModule extends AbstractModule {
     @Override
     protected void configure() {
         bind(IWorkOrderRepository.class).to(SqliteWorkOrderRepository.class).in(Singleton.class);
+        bind(WebServer.class).to(JavalinWebServer.class).in(Singleton.class);
     }
 
     @Provides

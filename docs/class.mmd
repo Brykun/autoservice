@@ -217,13 +217,6 @@ classDiagram
         +getEstimateId() String
     }
 
-    class HtmlReportWriter {
-        -final IWorkOrderRepository repository
-        +HtmlReportWriter(repository : IWorkOrderRepository)
-        +write(path : Path) void
-        -escape(value : String) String
-    }
-
     class PartsSupplyService {
         -boolean available
         +PartsSupplyService()
@@ -266,12 +259,33 @@ classDiagram
     Mechanic ..> SparePart : реєструє
     Mechanic ..> RepairTask : позначає виконаними
     CarOwner ..> RepairTask : погоджує або відхиляє
-    HtmlReportWriter --> IWorkOrderRepository : findAll()
-    HtmlReportWriter ..> WorkOrder : формує HTML
     Main ..> Injector : створює контейнер
     Main ..> AutoServiceModule : передає модуль
-    Main ..> IWorkOrderRepository : отримує репозиторій
-    Main ..> HtmlReportWriter : створює звіт
-    Main ..> Receptionist : запускає сценарії
-    Main ..> CarOwner : створює дані
-    Main ..> WorkOrder : демонструє життєвий цикл
+    Main ..> WebServer : запускає порт 8080
+    class WebServer {
+        <<interface>>
+        +start(port : int) void
+        +stop() void
+    }
+    class JavalinWebServer {
+        +JavalinWebServer(controller : AutoServiceController, view : AutoServiceWebView)
+        +start(port : int) void
+        +stop() void
+    }
+    class AutoServiceController {
+        +AutoServiceController(workOrder : WorkOrder, repository : IWorkOrderRepository)
+        +list() OperationResult
+        +create(body : Map) OperationResult
+        +update(id : String, body : Map) OperationResult
+        +delete(id : String) OperationResult
+    }
+    class AutoServiceWebView {
+        +forList(result : OperationResult) HttpResponse
+        +forCreate(result : OperationResult) HttpResponse
+        +forUpdate(result : OperationResult) HttpResponse
+        +forDelete(result : OperationResult) HttpResponse
+    }
+    WebServer <|.. JavalinWebServer
+    JavalinWebServer --> AutoServiceController
+    JavalinWebServer --> AutoServiceWebView
+    AutoServiceController --> WorkOrder

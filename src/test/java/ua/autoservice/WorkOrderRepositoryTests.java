@@ -22,7 +22,6 @@ class WorkOrderRepositoryTests {
     @BeforeEach
     void setUp() throws Exception {
         Files.deleteIfExists(Path.of("target/autoservice.db"));
-        Files.deleteIfExists(Path.of("target/autoservice.html"));
         injector = Guice.createInjector(new AutoServiceModule());
         repository = injector.getInstance(IWorkOrderRepository.class);
     }
@@ -101,10 +100,6 @@ class WorkOrderRepositoryTests {
             assertEquals("3200.00", rows.getString("estimate_total"));
         }
 
-        new HtmlReportWriter(repository).write(Path.of("target/autoservice.html"));
-        String html = Files.readString(Path.of("target/autoservice.html"), StandardCharsets.UTF_8);
-        assertTrue(html.contains("WO-DEMO-001"));
-        assertTrue(html.contains("Кошторис: 3200.00 UAH"));
     }
 
     @Test
@@ -172,22 +167,6 @@ class WorkOrderRepositoryTests {
 
         assertThrows(IllegalStateException.class, order::save);
         assertTrue(repository.findById("WO-ROLLBACK").isEmpty());
-    }
-
-    @Test
-    void htmlMatchesRepositoryData() throws Exception {
-        WorkOrder order = injector.getInstance(WorkOrder.class);
-        order.setOrderId("WO-HTML");
-        order.restoreStatus(WorkOrderStatus.COMPLETED);
-        order.restoreRepairTask(new RepairTask("Робота HTML", new BigDecimal("42.50"), false));
-        order.save();
-
-        new HtmlReportWriter(repository).write(Path.of("target/autoservice.html"));
-        String html = Files.readString(Path.of("target/autoservice.html"), StandardCharsets.UTF_8);
-        assertTrue(html.contains("WO-HTML"));
-        assertTrue(html.contains("COMPLETED"));
-        assertTrue(html.contains("Робота HTML"));
-        assertTrue(html.contains("42.50"));
     }
 
     @Test

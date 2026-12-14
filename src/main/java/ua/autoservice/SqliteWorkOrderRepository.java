@@ -117,7 +117,7 @@ public class SqliteWorkOrderRepository implements IWorkOrderRepository {
                 completed = excluded.completed
             """)) {
             for (RepairTask task : workOrder.getTasks()) {
-                String taskId = stableRepairTaskId(workOrder.getOrderId(), task, occurrences);
+                String taskId = task.getTaskId();
                 stableTaskIds.add(taskId);
                 statement.setString(1, taskId);
                 statement.setString(2, workOrder.getOrderId());
@@ -194,16 +194,6 @@ public class SqliteWorkOrderRepository implements IWorkOrderRepository {
         }
     }
 
-    private static String stableRepairTaskId(String orderId, RepairTask task,
-                                             Map<String, Integer> occurrences) {
-        String baseKey = orderId + "\0" + task.getDescription() + "\0" + task.isAdditional()
-                + "\0" + Estimate.normalizeMoney(task.getPrice()).toPlainString();
-        int occurrence = occurrences.getOrDefault(baseKey, 0);
-        occurrences.put(baseKey, occurrence + 1);
-        String logicalKey = baseKey + "\0" + occurrence;
-        return "RT-" + stableUuid(logicalKey);
-    }
-
     private static String stableSparePartId(String orderId, SparePart part,
                                             Map<String, Integer> occurrences) {
         String baseKey = orderId + "\0" + part.getName() + "\0"
@@ -247,12 +237,13 @@ public class SqliteWorkOrderRepository implements IWorkOrderRepository {
 
     private void loadRepairTasks(WorkOrder order) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement(
-                "SELECT description, price_text, additional, approval_status, completed FROM repair_tasks WHERE order_id = ? ORDER BY task_id");
+                "SELECT task_id, description, price_text, additional, approval_status, completed FROM repair_tasks WHERE order_id = ? ORDER BY task_id");
              ) {
             statement.setString(1, order.getOrderId());
             try (ResultSet rows = statement.executeQuery()) {
                 while (rows.next()) {
                     RepairTask task = new RepairTask(
+                            rows.getString("task_id"),
                             rows.getString("description"),
                             new BigDecimal(rows.getString("price_text")),
                             rows.getInt("additional") == 1);
